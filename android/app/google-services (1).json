@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "931630224911",
+    "project_id": "face-attendance-app-69c58",
+    "storage_bucket": "face-attendance-app-69c58.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:931630224911:android:109470701ad153179c757a",
+        "android_client_info": {
+          "package_name": "face_attendance.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyArSYfoel9b958S3XHhqPg2sWhRrXQigy8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
