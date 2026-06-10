@@ -17,13 +17,13 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _regNumberController = TextEditingController();
-  
+
   File? _selectedImage;
   bool _isLoading = false;
   bool _faceRegistered = false;
   String? _errorMessage;
   List<double>? _registeredFaceFeatures;
-  
+
   // Multiple face samples for better recognition
   final List<File> _capturedImages = [];
   final List<List<double>> _allFaceFeatures = [];
@@ -69,34 +69,37 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
     });
 
     try {
-      final faceService = Provider.of<FaceRecognitionService>(context, listen: false);
+      final faceService =
+          Provider.of<FaceRecognitionService>(context, listen: false);
       final regNumber = _regNumberController.text.trim().toUpperCase();
-      
+
       // Clear previous samples
       _capturedImages.clear();
       _allFaceFeatures.clear();
-      
+
       // Add first image
       _capturedImages.add(_selectedImage!);
-      
+
       // Extract features from first image
-      final firstFeatures = await faceService.extractFaceFeatures(_selectedImage!);
+      final firstFeatures =
+          await faceService.extractFaceFeatures(_selectedImage!);
       if (firstFeatures != null) {
         _allFaceFeatures.add(firstFeatures);
       }
-      
+
       // Show dialog to capture more samples
       await _showCaptureDialog(faceService, regNumber);
-      
+
       if (_allFaceFeatures.length >= _requiredSamples) {
         // Average all features for a robust template
         _registeredFaceFeatures = _averageFeatures(_allFaceFeatures);
         _faceRegistered = true;
-        
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Face registered with ${_allFaceFeatures.length} samples!'),
+              content: Text(
+                  'Face registered with ${_allFaceFeatures.length} samples!'),
               backgroundColor: Colors.green,
             ),
           );
@@ -106,11 +109,12 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
         if (_allFaceFeatures.isNotEmpty) {
           _registeredFaceFeatures = _allFaceFeatures.first;
           _faceRegistered = true;
-          
+
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Face registered with ${_allFaceFeatures.length} sample(s)'),
+                content: Text(
+                    'Face registered with ${_allFaceFeatures.length} sample(s)'),
                 backgroundColor: Colors.orange,
               ),
             );
@@ -133,28 +137,29 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
   List<double> _averageFeatures(List<List<double>> allFeatures) {
     if (allFeatures.isEmpty) return [];
     if (allFeatures.length == 1) return allFeatures.first;
-    
+
     int featureLength = allFeatures.first.length;
     List<double> averaged = List.filled(featureLength, 0.0);
-    
+
     for (var features in allFeatures) {
       for (int i = 0; i < featureLength && i < features.length; i++) {
         averaged[i] += features[i];
       }
     }
-    
+
     for (int i = 0; i < featureLength; i++) {
       averaged[i] /= allFeatures.length;
     }
-    
+
     return averaged;
   }
 
-  Future<void> _showCaptureDialog(FaceRecognitionService faceService, String regNumber) async {
+  Future<void> _showCaptureDialog(
+      FaceRecognitionService faceService, String regNumber) async {
     int samplesNeeded = _requiredSamples - _capturedImages.length;
-    
+
     if (samplesNeeded <= 0) return;
-    
+
     // Show instructions dialog
     final proceed = await showDialog<bool>(
       context: context,
@@ -176,26 +181,27 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
         ],
       ),
     );
-    
+
     if (proceed == true) {
       for (int i = 0; i < samplesNeeded; i++) {
         final XFile? pickedFile = await Navigator.push<XFile?>(
           context,
           MaterialPageRoute(builder: (_) => const CameraCaptureScreen()),
         );
-        
+
         if (pickedFile != null) {
           final file = File(pickedFile.path);
           final features = await faceService.extractFaceFeatures(file);
-          
+
           if (features != null) {
             _capturedImages.add(file);
             _allFaceFeatures.add(features);
-            
+
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Sample ${_capturedImages.length}/$_requiredSamples captured'),
+                  content: Text(
+                      'Sample ${_capturedImages.length}/$_requiredSamples captured'),
                   backgroundColor: Colors.blue,
                   duration: Duration(seconds: 1),
                 ),
@@ -221,24 +227,29 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
     });
 
     try {
-      final firestoreService = Provider.of<FirestoreService>(context, listen: false);
-      
+      final firestoreService =
+          Provider.of<FirestoreService>(context, listen: false);
+
       Student student = Student(
         id: '',
         name: _nameController.text.trim(),
         regNumber: _regNumberController.text.trim().toUpperCase(),
         course: 'HNDIT',
-        faceImageBase64: _selectedImage != null ? base64Encode(await _selectedImage!.readAsBytes()) : '',
+        faceImageBase64: _selectedImage != null
+            ? base64Encode(await _selectedImage!.readAsBytes())
+            : '',
         faceFeatures: _registeredFaceFeatures ?? [],
         registeredAt: DateTime.now(),
         isActive: true,
       );
 
       await firestoreService.addStudent(student);
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Student registered successfully!'), backgroundColor: Colors.green),
+          SnackBar(
+              content: Text('Student registered successfully!'),
+              backgroundColor: Colors.green),
         );
         Navigator.pop(context);
       }
@@ -271,8 +282,11 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                         border: Border.all(color: Colors.blue, width: 2),
                       ),
                       child: _selectedImage != null
-                        ? ClipOval(child: Image.file(_selectedImage!, fit: BoxFit.cover))
-                        : Icon(Icons.camera_alt, size: 50, color: Colors.grey),
+                          ? ClipOval(
+                              child: Image.file(_selectedImage!,
+                                  fit: BoxFit.cover))
+                          : Icon(Icons.camera_alt,
+                              size: 50, color: Colors.grey),
                     ),
                     SizedBox(height: 12),
                     ElevatedButton.icon(
@@ -284,17 +298,20 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                       Padding(
                         padding: EdgeInsets.only(top: 8),
                         child: ElevatedButton.icon(
-                          onPressed: _isLoading ? null : _captureMultipleSamples,
+                          onPressed:
+                              _isLoading ? null : _captureMultipleSamples,
                           icon: Icon(Icons.face),
                           label: Text('Register Face (Multi-Sample)'),
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green),
                         ),
                       ),
                     if (_faceRegistered)
                       Padding(
                         padding: EdgeInsets.only(top: 8),
                         child: Chip(
-                          label: Text('Face Registered ✓ (${_allFaceFeatures.length} samples)'),
+                          label: Text(
+                              'Face Registered ✓ (${_allFaceFeatures.length} samples)'),
                           backgroundColor: Colors.green.shade100,
                         ),
                       ),
@@ -323,7 +340,8 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                   labelText: 'Full Name',
                   border: OutlineInputBorder(),
                 ),
-                validator: (value) => value == null || value.isEmpty ? 'Enter name' : null,
+                validator: (value) =>
+                    value == null || value.isEmpty ? 'Enter name' : null,
               ),
               SizedBox(height: 16),
               TextFormField(
@@ -333,14 +351,18 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                   border: OutlineInputBorder(),
                   helperText: 'Format: XXX000',
                 ),
-                validator: (value) => value == null || value.isEmpty ? 'Enter registration number' : null,
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Enter registration number'
+                    : null,
               ),
               SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _saveStudent,
-                  child: _isLoading ? CircularProgressIndicator() : Text('Save Student'),
+                  child: _isLoading
+                      ? CircularProgressIndicator()
+                      : Text('Save Student'),
                 ),
               ),
             ],
