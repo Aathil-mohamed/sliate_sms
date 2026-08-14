@@ -1,4 +1,4 @@
-# face_attendance_app
+# SLIATE Smart Student Management
 
 A new Flutter project.
 
