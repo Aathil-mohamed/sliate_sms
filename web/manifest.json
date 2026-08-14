@@ -1,11 +1,11 @@
 {
-    "name": "face_attendance_app",
-    "short_name": "face_attendance_app",
+    "name": "SLIATE Smart Student Management System",
+    "short_name": "SLIATE SMS",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#2D2680",
+    "theme_color": "#2D2680",
+    "description": "SLIATE Smart Student Management & Face Attendance System",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

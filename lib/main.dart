@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'screens/login_screen.dart';
@@ -7,6 +7,8 @@ import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
 import 'services/face_recognition_service.dart';
 import 'firebase_options.dart';
+import 'core/theme.dart';
+import 'core/constants.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +29,7 @@ class MyApp extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return MaterialApp(
-            title: 'Face Attendance System',
+            title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
             home: Scaffold(
               body: Center(
@@ -43,7 +45,7 @@ class MyApp extends StatelessWidget {
 
         if (snapshot.connectionState != ConnectionState.done) {
           return const MaterialApp(
-            title: 'Face Attendance System',
+            title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
             home: Scaffold(
               body: Center(child: CircularProgressIndicator()),
@@ -64,18 +66,9 @@ class MyApp extends StatelessWidget {
             Provider.value(value: faceRecognitionService),
           ],
           child: MaterialApp(
-            title: 'Face Attendance System',
+            title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
-            theme: ThemeData(
-              primarySwatch: Colors.blue,
-              visualDensity: VisualDensity.adaptivePlatformDensity,
-              appBarTheme: const AppBarTheme(
-                elevation: 0,
-                centerTitle: true,
-                backgroundColor: Colors.blue,
-                foregroundColor: Colors.white,
-              ),
-            ),
+            theme: SlateTheme.lightTheme,
             home: const AuthGate(),
           ),
         );
@@ -113,10 +106,10 @@ class AuthGate extends StatelessWidget {
         }
 
         if (snapshot.hasData) {
-          return DashboardScreen();
+          return const DashboardScreen();
         }
 
-        return LoginScreen();
+        return const LoginScreen();
       },
     );
   }

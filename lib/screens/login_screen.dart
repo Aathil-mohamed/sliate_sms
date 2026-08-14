@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
+import '../core/theme.dart';
 
 class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
   @override
   _LoginScreenState createState() => _LoginScreenState();
 }
@@ -59,39 +62,64 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Colors.blue.shade700, Colors.blue.shade300],
-          ),
+        decoration: const BoxDecoration(
+          gradient: SlateTheme.backgroundGradient,
         ),
         child: Center(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: Card(
               elevation: 8,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Form(
                   key: _formKey,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.face, size: 80, color: Colors.blue),
-                      SizedBox(height: 16),
-                      Text(
-                        'Face Attendance System',
-                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: const Color(0xFFD32F2F), width: 2), // Red border matching logo
+                          borderRadius: BorderRadius.circular(12),
+                          color: const Color(0xFFFFF9C4), // Light yellow background matching logo
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.asset(
+                            'assets/images/logo.jpg',
+                            height: 90,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
                       ),
-                      Text('HNDIT - Lecturer Login', style: TextStyle(color: Colors.grey)),
-                      SizedBox(height: 32),
+                      const SizedBox(height: 20),
+                      const Text(
+                        'SLIATE SMS',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: SlateTheme.primaryDeepIndigo,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Sign in to your portal',
+                        style: TextStyle(
+                          color: SlateTheme.textSecondary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
                       TextFormField(
                         controller: _emailController,
                         decoration: InputDecoration(
                           labelText: 'Email',
-                          prefixIcon: Icon(Icons.email),
+                          prefixIcon: const Icon(Icons.email),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         validator: (value) {
@@ -99,13 +127,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           return null;
                         },
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       TextFormField(
                         controller: _passwordController,
                         obscureText: _obscurePassword,
                         decoration: InputDecoration(
                           labelText: 'Password',
-                          prefixIcon: Icon(Icons.lock),
+                          prefixIcon: const Icon(Icons.lock),
                           suffixIcon: IconButton(
                             icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
                             onPressed: _togglePasswordVisibility,
@@ -118,9 +146,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         },
                       ),
                       if (_errorMessage != null) ...[
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         Container(
-                          padding: EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: Colors.red.shade100,
                             borderRadius: BorderRadius.circular(8),
@@ -132,27 +160,19 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ],
-                      SizedBox(height: 24),
+                      const SizedBox(height: 24),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _login,
                           style: ElevatedButton.styleFrom(
-                            padding: EdgeInsets.symmetric(vertical: 14),
+                            backgroundColor: SlateTheme.primaryDeepIndigo,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
                           child: _isLoading
-                              ? CircularProgressIndicator(color: Colors.white)
-                              : Text('Login', style: TextStyle(fontSize: 16)),
+                              ? const CircularProgressIndicator(color: Colors.white)
+                              : const Text('Login', style: TextStyle(fontSize: 16, color: Colors.white)),
                         ),
-                      ),
-                      SizedBox(height: 16),
-                      Container(
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                 
                       ),
                     ],
                   ),

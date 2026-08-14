@@ -1,0 +1,431 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import '../../core/theme.dart';
+import '../../models/student_model.dart';
+import '../shared/student_qr_screen.dart';
+import '../../services/id_card_generator.dart';
+
+class StudentProfileScreen extends StatefulWidget {
+  final Student student;
+
+  const StudentProfileScreen({super.key, required this.student});
+
+  @override
+  State<StudentProfileScreen> createState() => _StudentProfileScreenState();
+}
+
+class _StudentProfileScreenState extends State<StudentProfileScreen> {
+  Future<void> _printStudentDetails() async {
+    final doc = pw.Document();
+    final s = widget.student;
+
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(32),
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              // Header
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'SLIATE STUDENT PROFILE',
+                        style: pw.TextStyle(
+                          fontSize: 22,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColor.fromHex('#2D2680'),
+                        ),
+                      ),
+                      pw.Text(
+                        'Sri Lanka Institute of Advanced Technological Education',
+                        style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+                      ),
+                    ],
+                  ),
+                  pw.Text(
+                    s.displayDepartment,
+                    style: pw.TextStyle(
+                      fontSize: 14,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromHex('#D32F2F'),
+                    ),
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 12),
+              pw.Divider(thickness: 1.5, color: PdfColor.fromHex('#2D2680')),
+              pw.SizedBox(height: 20),
+
+              // Basic Info Row
+              pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          s.name,
+                          style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+                        ),
+                        pw.SizedBox(height: 4),
+                        pw.Text(
+                          'Registration No: ${s.regNumber}',
+                          style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
+                        ),
+                        pw.SizedBox(height: 4),
+                        pw.Text('Department: ${s.displayDepartment}', style: const pw.TextStyle(fontSize: 11)),
+                        pw.Text('Academic Year: ${s.displayAcademicYear}', style: const pw.TextStyle(fontSize: 11)),
+                        pw.Text('Semester: ${s.displaySemester}', style: const pw.TextStyle(fontSize: 11)),
+                        pw.Text('Batch: ${s.displayBatch}', style: const pw.TextStyle(fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                  // If face image base64 is available, render it
+                  if (s.faceImageBase64.isNotEmpty)
+                    pw.Container(
+                      width: 90,
+                      height: 110,
+                      decoration: pw.BoxDecoration(
+                        border: pw.Border.all(color: PdfColors.grey400, width: 1),
+                      ),
+                      child: pw.Image(
+                        pw.MemoryImage(
+                          base64Decode(s.faceImageBase64.split(',').last),
+                        ),
+                        fit: pw.BoxFit.cover,
+                      ),
+                    ),
+                ],
+              ),
+              pw.SizedBox(height: 30),
+
+              // Section: Personal Details
+              pw.Text(
+                'Personal Information',
+                style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#2D2680')),
+              ),
+              pw.Divider(thickness: 1, color: PdfColors.grey300),
+              pw.SizedBox(height: 8),
+
+              pw.Row(
+                children: [
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        _buildPdfDetail('NIC Number', s.nicNumber),
+                        _buildPdfDetail('Gender', s.gender),
+                        _buildPdfDetail('Date of Birth', s.dateOfBirth != null ? DateFormat('yyyy-MM-dd').format(s.dateOfBirth!) : null),
+                        _buildPdfDetail('Age', s.age != null ? '${s.age} years' : null),
+                      ],
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        _buildPdfDetail('Email Address', s.email),
+                        _buildPdfDetail('Phone Number', s.phone),
+                        _buildPdfDetail('Enrollment Date', s.admissionDate != null ? DateFormat('yyyy-MM-dd').format(s.admissionDate!) : null),
+                        _buildPdfDetail('Status', s.displayStatus),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 20),
+
+              _buildPdfDetail('Home Address', s.address),
+              pw.SizedBox(height: 30),
+
+              // Section: Emergency Details
+              pw.Text(
+                'Emergency & Guardian Information',
+                style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#2D2680')),
+              ),
+              pw.Divider(thickness: 1, color: PdfColors.grey300),
+              pw.SizedBox(height: 8),
+
+              pw.Row(
+                children: [
+                  pw.Expanded(
+                    child: _buildPdfDetail('Guardian Name', s.parentName),
+                  ),
+                  pw.Expanded(
+                    child: _buildPdfDetail('Emergency Contact', s.emergencyContact),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => doc.save(),
+      name: 'SD_${s.regNumber.replaceAll('/', '_')}',
+    );
+  }
+
+  static pw.Widget _buildPdfDetail(String label, String? value) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 3),
+      child: pw.RichText(
+        text: pw.TextSpan(
+          children: [
+            pw.TextSpan(text: '$label: ', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
+            pw.TextSpan(text: value ?? 'Not Provided', style: const pw.TextStyle(fontSize: 10)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.student;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Student Details'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.qr_code),
+            tooltip: 'View QR Code',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => StudentQrScreen(student: s)),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.print),
+            tooltip: 'Print Student Details',
+            onPressed: _printStudentDetails,
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // CV Header Card
+            Card(
+              elevation: 4,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Photo or Initials
+                        if (s.faceImageBase64.isNotEmpty)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.memory(
+                              base64Decode(s.faceImageBase64.split(',').last),
+                              width: 90,
+                              height: 110,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        else
+                          CircleAvatar(
+                            radius: 40,
+                            backgroundColor: SlateTheme.primaryLighter,
+                            child: Text(
+                              s.initials,
+                              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo),
+                            ),
+                          ),
+                        const SizedBox(width: 20),
+                        // Basic Details
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.name,
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: SlateTheme.textPrimary),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                s.regNumber,
+                                style: const TextStyle(color: SlateTheme.textSecondary, fontSize: 16, fontWeight: FontWeight.w500),
+                              ),
+                              const SizedBox(height: 12),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  Chip(
+                                    label: Text(s.displayDepartment),
+                                    backgroundColor: SlateTheme.primaryDeepIndigo.withValues(alpha: 0.1),
+                                    labelStyle: const TextStyle(color: SlateTheme.primaryDeepIndigo, fontWeight: FontWeight.bold),
+                                  ),
+                                  Chip(
+                                    label: Text(s.displayAcademicYear),
+                                    backgroundColor: SlateTheme.success.withValues(alpha: 0.1),
+                                    labelStyle: const TextStyle(color: SlateTheme.success, fontWeight: FontWeight.bold),
+                                  ),
+                                  Chip(
+                                    label: Text(s.displaySemester),
+                                    backgroundColor: Colors.amber.withValues(alpha: 0.1),
+                                    labelStyle: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const Divider(height: 1),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _printStudentDetails,
+                            icon: const Icon(Icons.print, color: Colors.white),
+                            label: const Text('PRINT DETAILS', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                              backgroundColor: SlateTheme.primaryDeepIndigo,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () => IdCardGenerator.printIdCard(s),
+                            icon: const Icon(Icons.badge, color: Colors.white),
+                            label: const Text('PRINT ID CARD', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                              backgroundColor: SlateTheme.accentDarkGold,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // Profile Sections
+            _buildSectionHeader('Personal details'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    _buildDetailRow(Icons.badge_outlined, 'NIC Number', s.nicNumber),
+                    _buildDetailRow(Icons.wc, 'Gender', s.gender),
+                    _buildDetailRow(Icons.cake_outlined, 'Date of Birth', s.dateOfBirth != null ? DateFormat('yyyy-MM-dd').format(s.dateOfBirth!) : null),
+                    _buildDetailRow(Icons.hourglass_empty, 'Age', s.age != null ? '${s.age} years' : null),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            _buildSectionHeader('Contact information'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    _buildDetailRow(Icons.phone_outlined, 'Phone Number', s.phone),
+                    _buildDetailRow(Icons.email_outlined, 'Email Address', s.email),
+                    _buildDetailRow(Icons.home_outlined, 'Home Address', s.address),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            _buildSectionHeader('Emergency & academic info'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    _buildDetailRow(Icons.escalator_warning_outlined, 'Guardian Name', s.parentName),
+                    _buildDetailRow(Icons.contact_phone_outlined, 'Emergency Contact', s.emergencyContact),
+                    _buildDetailRow(Icons.calendar_today_outlined, 'Admission Date', s.admissionDate != null ? DateFormat('yyyy-MM-dd').format(s.admissionDate!) : null),
+                    _buildDetailRow(Icons.groups_outlined, 'Batch', s.displayBatch),
+                    _buildDetailRow(Icons.history_edu, 'Academic Year', s.displayAcademicYear),
+                    _buildDetailRow(Icons.class_outlined, 'Current Semester', s.displaySemester),
+                    _buildDetailRow(Icons.check_circle_outline, 'Academic Status', s.displayStatus),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.bold,
+          color: SlateTheme.primaryDeepIndigo,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(IconData icon, String label, String? value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: SlateTheme.textSecondary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 12, color: SlateTheme.textSecondary)),
+                const SizedBox(height: 2),
+                Text(
+                  value ?? 'Not Provided',
+                  style: const TextStyle(fontSize: 14, color: SlateTheme.textPrimary, fontWeight: FontWeight.w500),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

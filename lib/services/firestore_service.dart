@@ -1,59 +1,144 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/student_model.dart';
-import '../models/attendance_model.dart';
+import '../models/admin_model.dart';
+import '../models/id_card_template_model.dart';
+import '../models/subject_model.dart';
+import '../models/exam_result_model.dart';
+import '../models/timetable_model.dart';
+import '../core/constants.dart';
 
 class FirestoreService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  AttendanceRecord createAttendanceRecord(Student student, double confidence) {
-    return AttendanceRecord(
-      id: '',
-      studentId: student.id,
-      studentName: student.name,
-      regNumber: student.regNumber,
-      date: DateTime.now(),
-      timestamp: DateTime.now(),
-      status: 'present',
-      confidence: confidence,
-    );
-  }
+  // ══════════════════════════════════════════════════════════════════════════
+  // STUDENT CRUD
+  // ══════════════════════════════════════════════════════════════════════════
 
   Future<String> addStudent(Student student) async {
     try {
-      DocumentReference docRef = await _firestore.collection('students').add(student.toMap());
+      final docRef =
+          await _firestore.collection('students').add(student.toMap());
       return docRef.id;
     } catch (e) {
       throw Exception('Failed to add student: $e');
     }
   }
 
+  Future<void> updateStudent(Student student) async {
+    try {
+      await _firestore
+          .collection('students')
+          .doc(student.id)
+          .update(student.toMap());
+    } catch (e) {
+      throw Exception('Failed to update student: $e');
+    }
+  }
+
+  /// Optimized update method that excludes large faceImageBase64 and faceFeatures payload
+  /// for lightning-fast edits of text fields.
+  Future<void> updateStudentDetails(Student student) async {
+    try {
+      await _firestore.collection('students').doc(student.id).update({
+        'name': student.name,
+        'regNumber': student.regNumber.toUpperCase(),
+        'course': student.course,
+        'nicNumber': student.nicNumber,
+        'dateOfBirth': student.dateOfBirth != null ? Timestamp.fromDate(student.dateOfBirth!) : null,
+        'gender': student.gender,
+        'phone': student.phone,
+        'email': student.email,
+        'address': student.address,
+        'parentName': student.parentName,
+        'emergencyContact': student.emergencyContact,
+        'department': student.department,
+        'academicYear': student.academicYear,
+        'batch': student.batch,
+        'admissionDate': student.admissionDate != null ? Timestamp.fromDate(student.admissionDate!) : null,
+        'status': student.status,
+      });
+    } catch (e) {
+      throw Exception('Failed to update student details: $e');
+    }
+  }
+
+  Future<void> deleteStudent(String studentId) async {
+    try {
+      await _firestore.collection('students').doc(studentId).update({
+        'isActive': false,
+      });
+    } catch (e) {
+      throw Exception('Failed to delete student: $e');
+    }
+  }
+
   Future<List<Student>> getAllStudents() async {
     try {
-      QuerySnapshot snapshot = await _firestore
+      final snapshot = await _firestore
           .collection('students')
           .where('isActive', isEqualTo: true)
           .get();
-      
       return snapshot.docs
-          .map((doc) => Student.fromMap(doc.id, doc.data() as Map<String, dynamic>))
-          .where((student) => student.regNumber.isNotEmpty)
+          .map((doc) => Student.fromMap(doc.id, doc.data()))
           .toList();
     } catch (e) {
       return [];
     }
   }
 
+  /// Get students filtered by department (supporting both legacy 'HNDIT' and new 'HND IT' formats)
+  Future<List<Student>> getStudentsByDepartment(String department) async {
+    try {
+      final query1 = await _firestore
+          .collection('students')
+          .where('isActive', isEqualTo: true)
+          .where('department', isEqualTo: department)
+          .get();
+
+      final legacyDeptName = department.replaceAll(' ', '');
+      final query2 = await _firestore
+          .collection('students')
+          .where('isActive', isEqualTo: true)
+          .where('course', isEqualTo: legacyDeptName)
+          .get();
+
+      final Map<String, Student> studentsMap = {};
+      for (final doc in query1.docs) {
+        studentsMap[doc.id] = Student.fromMap(doc.id, doc.data());
+      }
+      for (final doc in query2.docs) {
+        studentsMap[doc.id] = Student.fromMap(doc.id, doc.data());
+      }
+      return studentsMap.values.toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<Student?> getStudentById(String studentId) async {
+    try {
+      final doc =
+          await _firestore.collection('students').doc(studentId).get();
+      if (doc.exists) {
+        return Student.fromMap(doc.id, doc.data()!);
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   Future<Student?> getStudentByRegNumber(String regNumber) async {
     try {
-      QuerySnapshot snapshot = await _firestore
+      final snapshot = await _firestore
           .collection('students')
           .where('regNumber', isEqualTo: regNumber.toUpperCase())
           .where('isActive', isEqualTo: true)
           .limit(1)
           .get();
-      
       if (snapshot.docs.isNotEmpty) {
-        return Student.fromMap(snapshot.docs.first.id, snapshot.docs.first.data() as Map<String, dynamic>);
+        return Student.fromMap(
+            snapshot.docs.first.id, snapshot.docs.first.data());
       }
       return null;
     } catch (e) {
@@ -61,118 +146,376 @@ class FirestoreService {
     }
   }
 
-  Future<void> markAttendance(AttendanceRecord record) async {
+  /// Update specific fields of a student record (used by edit dialogs)
+  Future<void> updateStudentInfo({
+    required String studentId,
+    required String name,
+    required String regNumber,
+    required String course,
+    String? department,
+  }) async {
     try {
-      bool alreadyMarked = await isAttendanceMarkedToday(record.studentId);
-      
-      if (alreadyMarked) {
-        throw Exception('Attendance already marked for today');
-      }
-      
-      await _firestore.collection('attendance').add(record.toMap());
+      await _firestore.collection('students').doc(studentId).update({
+        'name': name,
+        'regNumber': regNumber.toUpperCase(),
+        'course': course,
+        'department': department ?? course,
+      });
     } catch (e) {
-      throw Exception('Failed to mark attendance: $e');
+      throw Exception('Failed to update student info: $e');
     }
   }
 
-  Future<bool> isAttendanceMarkedToday(String studentId) async {
-    DateTime today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
-    DateTime tomorrow = today.add(const Duration(days: 1));
-    
-    try {
-      QuerySnapshot snapshot = await _firestore
-          .collection('attendance')
-          .where('studentId', isEqualTo: studentId)
-          .where('date', isGreaterThanOrEqualTo: today)
-          .where('date', isLessThan: tomorrow)
-          .get();
-      
-      return snapshot.docs.isNotEmpty;
-    } catch (e) {
-      // Fallback to client-side filtering
-      print('Server-side query failed, falling back to client-side filtering: $e');
-      QuerySnapshot snapshot = await _firestore
-          .collection('attendance')
-          .where('studentId', isEqualTo: studentId)
-          .get();
-      
-      for (var doc in snapshot.docs) {
-        DateTime date = (doc.data() as Map<String, dynamic>)['date']?.toDate() ?? DateTime.now();
-        if (date.year == today.year && date.month == today.month && date.day == today.day) {
-          return true;
+  // ══════════════════════════════════════════════════════════════════════════
+  // ANALYTICS & STATS
+  // ══════════════════════════════════════════════════════════════════════════
+
+  /// Returns student enrollment counts per day for the last [days] days (stub — returns zeros)
+  Future<Map<String, int>> getAttendanceTrendLastDays(int days) async {
+    final now = DateTime.now();
+    final Map<String, int> trend = {};
+    for (int i = 0; i < days; i++) {
+      final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: i));
+      final key = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+      trend[key] = 0;
+    }
+    return trend;
+  }
+
+  /// Returns a map of {department -> studentCount} for all active students
+  /// Uses parallel queries per department instead of loading all students.
+  Future<Map<String, int>> getStudentCountByDepartment() async {
+    final depts = AppDepartment.values.map((e) => e.displayName).toList();
+    final counts = <String, int>{};
+    final futures = depts.map((dept) => getStudentsByDepartment(dept));
+    final results = await Future.wait(futures);
+    for (int i = 0; i < depts.length; i++) {
+      counts[depts[i]] = results[i].length;
+    }
+    return counts;
+  }
+
+  /// Returns detailed counts (Total, 1st Year, 2nd Year) department-wise
+  /// Uses the computed displayAcademicYear getter so students without a stored
+  /// academicYear field are still correctly bucketed by time since joining.
+  Future<Map<String, Map<String, int>>> getStudentCountStats() async {
+    final depts = AppDepartment.values.map((e) => e.displayName).toList();
+    final stats = <String, Map<String, int>>{};
+    final results = await Future.wait(depts.map((d) => getStudentsByDepartment(d)));
+    for (int i = 0; i < depts.length; i++) {
+      final dept = depts[i];
+      final students = results[i];
+      final depStat = {'total': students.length, '1stYear': 0, '2ndYear': 0};
+      for (final s in students) {
+        // Use computed getter — handles students with/without stored academicYear
+        if (s.displayAcademicYear == 'First Year') depStat['1stYear'] = depStat['1stYear']! + 1;
+        if (s.displayAcademicYear == 'Second Year') depStat['2ndYear'] = depStat['2ndYear']! + 1;
+      }
+      stats[dept] = depStat;
+    }
+    return stats;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ADMIN MANAGEMENT
+  // ══════════════════════════════════════════════════════════════════════════
+
+  Stream<List<AdminModel>> getAdminsStream() {
+    return _firestore.collection('admins').snapshots().map((snapshot) {
+      final Map<String, AdminModel> uniqueAdmins = {};
+      for (final doc in snapshot.docs) {
+        final admin = AdminModel.fromMap(doc.id, doc.data());
+        final emailKey = admin.email.trim().toLowerCase();
+        if (emailKey.isNotEmpty) {
+          // If there are duplicates, prioritize the one where the document ID matches the admin ID (uid),
+          // otherwise take the first one.
+          if (!uniqueAdmins.containsKey(emailKey) || doc.id == admin.id) {
+            uniqueAdmins[emailKey] = admin;
+          }
         }
       }
-      return false;
+      final list = uniqueAdmins.values.toList();
+      // Sort admins so they appear in a consistent order (e.g., by name or creation date)
+      list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return list;
+    });
+  }
+
+  Stream<List<Student>> getAllStudentsStream() {
+    return _firestore
+        .collection('students')
+        .where('isActive', isEqualTo: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Student.fromMap(doc.id, doc.data()))
+            .toList());
+  }
+
+  Future<List<AdminModel>> getAllAdmins() async {
+    try {
+      final snap = await _firestore.collection('admins').get();
+      final Map<String, AdminModel> uniqueAdmins = {};
+      for (final doc in snap.docs) {
+        final admin = AdminModel.fromMap(doc.id, doc.data());
+        final emailKey = admin.email.trim().toLowerCase();
+        if (emailKey.isNotEmpty) {
+          if (!uniqueAdmins.containsKey(emailKey) || doc.id == admin.id) {
+            uniqueAdmins[emailKey] = admin;
+          }
+        }
+      }
+      return uniqueAdmins.values.toList();
+    } catch (e) {
+      return [];
     }
   }
 
-  Future<List<AttendanceRecord>> getTodayAttendance() async {
-    DateTime today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
-    DateTime tomorrow = today.add(const Duration(days: 1));
-    
+  Future<void> createAdminProfile(AdminModel admin) async {
+    await _firestore.collection('admins').doc(admin.id).set(admin.toMap());
+  }
+
+  Future<void> updateAdminProfile(AdminModel admin) async {
+    await _firestore
+        .collection('admins')
+        .doc(admin.id)
+        .set(admin.toMap());
+  }
+
+  Future<void> deleteAdminProfile(String adminId) async {
+    await _firestore.collection('admins').doc(adminId).delete();
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ID CARD TEMPLATES
+  // ══════════════════════════════════════════════════════════════════════════
+
+  Future<List<IdCardTemplate>> getIdCardTemplates() async {
     try {
-      QuerySnapshot snapshot = await _firestore
-          .collection('attendance')
-          .where('date', isGreaterThanOrEqualTo: today)
-          .where('date', isLessThan: tomorrow)
-          .get();
-      
-      return snapshot.docs
-          .map((doc) => AttendanceRecord.fromMap(doc.id, doc.data() as Map<String, dynamic>))
+      final snap = await _firestore.collection('idTemplates').get();
+      return snap.docs
+          .map((doc) => IdCardTemplate.fromMap(doc.id, doc.data()))
           .toList();
     } catch (e) {
-      // Fallback to client-side filtering if server-side query fails
-      print('Server-side query failed, falling back to client-side filtering: $e');
-      QuerySnapshot snapshot = await _firestore.collection('attendance').get();
-      
-      List<AttendanceRecord> records = [];
-      for (var doc in snapshot.docs) {
-        AttendanceRecord record = AttendanceRecord.fromMap(doc.id, doc.data() as Map<String, dynamic>);
-        if (record.date.year == today.year && record.date.month == today.month && record.date.day == today.day) {
-          records.add(record);
-        }
-      }
-      return records;
+      return [];
     }
   }
 
-  Future<Map<String, dynamic>> getTodayAttendanceSummary() async {
-    List<AttendanceRecord> todayRecords = await getTodayAttendance();
-    List<Student> allStudents = await getAllStudents();
-    
-    int present = todayRecords.length;
-    int total = allStudents.length;
-    int absent = total > present ? total - present : 0;
-    double percentage = total > 0 ? (present / total) * 100 : 0;
-    
-    return {
-      'present': present,
-      'absent': absent,
-      'total': total,
-      'percentage': percentage,
-    };
+  Future<String> createIdCardTemplate(IdCardTemplate template) async {
+    final ref =
+        await _firestore.collection('idTemplates').add(template.toMap());
+    return ref.id;
   }
 
-  Future<List<AttendanceRecord>> getAttendanceByDate(DateTime date) async {
-    DateTime startOfDay = DateTime(date.year, date.month, date.day);
-    DateTime endOfDay = startOfDay.add(const Duration(days: 1));
-    
-    QuerySnapshot snapshot = await _firestore
-        .collection('attendance')
-        .where('date', isGreaterThanOrEqualTo: startOfDay)
-        .where('date', isLessThan: endOfDay)
-        .get();
-    
-    return snapshot.docs
-        .map((doc) => AttendanceRecord.fromMap(doc.id, doc.data() as Map<String, dynamic>))
-        .toList();
+  Future<void> deleteIdCardTemplate(String templateId) async {
+    await _firestore.collection('idTemplates').doc(templateId).delete();
   }
 
-  Future<List<Student>> getAbsentStudentsByDate(DateTime date) async {
-    final allStudents = await getAllStudents();
-    final attendanceRecords = await getAttendanceByDate(date);
-    final presentIds = attendanceRecords.map((record) => record.studentId).toSet();
+  // ══════════════════════════════════════════════════════════════════════════
+  // SUBJECTS CRUD
+  // ══════════════════════════════════════════════════════════════════════════
 
-    return allStudents.where((student) => !presentIds.contains(student.id)).toList();
+  Future<void> saveSubject(SubjectModel subject) async {
+    try {
+      if (subject.id.isEmpty) {
+        await _firestore.collection('subjects').add(subject.toMap());
+      } else {
+        await _firestore.collection('subjects').doc(subject.id).set(subject.toMap());
+      }
+    } catch (e) {
+      throw Exception('Failed to save subject: $e');
+    }
+  }
+
+  Future<List<SubjectModel>> getSubjects(String department, String academicYear, String semester) async {
+    try {
+      final snap = await _firestore
+          .collection('subjects')
+          .where('department', isEqualTo: department)
+          .where('academicYear', isEqualTo: academicYear)
+          .where('semester', isEqualTo: semester)
+          .get();
+      return snap.docs.map((doc) => SubjectModel.fromMap(doc.id, doc.data())).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<void> deleteSubject(String subjectId) async {
+    try {
+      await _firestore.collection('subjects').doc(subjectId).delete();
+    } catch (e) {
+      throw Exception('Failed to delete subject: $e');
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // EXAM RESULTS CRUD
+  // ══════════════════════════════════════════════════════════════════════════
+
+  Future<void> saveExamResultFile(ExamResultFile file) async {
+    try {
+      if (file.id.isEmpty) {
+        await _firestore.collection('exam_result_files').add(file.toMap());
+      } else {
+        await _firestore.collection('exam_result_files').doc(file.id).set(file.toMap());
+      }
+    } catch (e) {
+      throw Exception('Failed to save exam result file: $e');
+    }
+  }
+
+  Future<List<ExamResultFile>> getExamResultFiles(String department, String batch, String semester) async {
+    try {
+      final snap = await _firestore
+          .collection('exam_result_files')
+          .where('department', isEqualTo: department)
+          .where('batch', isEqualTo: batch)
+          .where('semester', isEqualTo: semester)
+          .get();
+      return snap.docs.map((doc) => ExamResultFile.fromMap(doc.id, doc.data())).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<void> deleteExamResultFile(String fileId) async {
+    try {
+      await _firestore.collection('exam_result_files').doc(fileId).delete();
+    } catch (e) {
+      throw Exception('Failed to delete exam result file: $e');
+    }
+  }
+
+  Future<void> saveStudentSemesterResult(StudentSemesterResult result) async {
+    try {
+      // Find if a result for this student, dept, batch, semester already exists to replace it
+      final query = await _firestore
+          .collection('exam_results')
+          .where('regNumber', isEqualTo: result.regNumber)
+          .where('department', isEqualTo: result.department)
+          .where('batch', isEqualTo: result.batch)
+          .where('semester', isEqualTo: result.semester)
+          .limit(1)
+          .get();
+
+      if (query.docs.isNotEmpty) {
+        await _firestore.collection('exam_results').doc(query.docs.first.id).set(result.toMap());
+      } else {
+        await _firestore.collection('exam_results').add(result.toMap());
+      }
+    } catch (e) {
+      throw Exception('Failed to save student result: $e');
+    }
+  }
+
+  Future<List<StudentSemesterResult>> getStudentSemesterResults(String regNumber) async {
+    try {
+      final snap = await _firestore
+          .collection('exam_results')
+          .where('regNumber', isEqualTo: regNumber.toUpperCase())
+          .get();
+      return snap.docs.map((doc) => StudentSemesterResult.fromMap(doc.id, doc.data())).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<List<StudentSemesterResult>> getSemesterResults(String department, String batch, String semester) async {
+    try {
+      final snap = await _firestore
+          .collection('exam_results')
+          .where('department', isEqualTo: department)
+          .where('batch', isEqualTo: batch)
+          .where('semester', isEqualTo: semester)
+          .get();
+      return snap.docs.map((doc) => StudentSemesterResult.fromMap(doc.id, doc.data())).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<void> deleteStudentSemesterResult(String id) async {
+    try {
+      await _firestore.collection('exam_results').doc(id).delete();
+    } catch (e) {
+      throw Exception('Failed to delete result: $e');
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // TIMETABLES CRUD
+  // ══════════════════════════════════════════════════════════════════════════
+
+  Future<void> saveTimetableFile(TimetableFile file) async {
+    try {
+      if (file.id.isEmpty) {
+        await _firestore.collection('timetable_files').add(file.toMap());
+      } else {
+        await _firestore.collection('timetable_files').doc(file.id).set(file.toMap());
+      }
+    } catch (e) {
+      throw Exception('Failed to save timetable file: $e');
+    }
+  }
+
+  Future<List<TimetableFile>> getTimetableFiles(String department, String academicYear, String semester) async {
+    try {
+      final snap = await _firestore
+          .collection('timetable_files')
+          .where('department', isEqualTo: department)
+          .where('academicYear', isEqualTo: academicYear)
+          .where('semester', isEqualTo: semester)
+          .get();
+      return snap.docs.map((doc) => TimetableFile.fromMap(doc.id, doc.data())).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<void> deleteTimetableFile(String fileId) async {
+    try {
+      await _firestore.collection('timetable_files').doc(fileId).delete();
+    } catch (e) {
+      throw Exception('Failed to delete timetable file: $e');
+    }
+  }
+
+  Future<void> saveTimetableData(TimetableData data) async {
+    try {
+      final query = await _firestore
+          .collection('timetables')
+          .where('department', isEqualTo: data.department)
+          .where('academicYear', isEqualTo: data.academicYear)
+          .where('semester', isEqualTo: data.semester)
+          .limit(1)
+          .get();
+
+      if (query.docs.isNotEmpty) {
+        await _firestore.collection('timetables').doc(query.docs.first.id).set(data.toMap());
+      } else {
+        await _firestore.collection('timetables').add(data.toMap());
+      }
+    } catch (e) {
+      throw Exception('Failed to save timetable data: $e');
+    }
+  }
+
+  Future<TimetableData?> getTimetableData(String department, String academicYear, String semester) async {
+    try {
+      final query = await _firestore
+          .collection('timetables')
+          .where('department', isEqualTo: department)
+          .where('academicYear', isEqualTo: academicYear)
+          .where('semester', isEqualTo: semester)
+          .limit(1)
+          .get();
+
+      if (query.docs.isNotEmpty) {
+        return TimetableData.fromMap(query.docs.first.id, query.docs.first.data());
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
   }
 }

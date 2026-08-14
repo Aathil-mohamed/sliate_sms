@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+key.properties
+release-key.jks
 
 # Symbolication related
 app.*.symbols
@@ -43,3 +45,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Context dumps & local files
+all_code_context.txt
+*.env
+

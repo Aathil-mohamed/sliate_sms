@@ -1,7 +1,7 @@
-name: face_attendance_app
-description: Smart Face Recognition Attendance System for HNDIT Students
+name: sliate_sms
+description: SLIATE Smart Student Management & Face Attendance System
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+1
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -22,8 +22,31 @@ dependencies:
   # State management
   provider: ^6.1.1
 
+  # Face embedding (real neural-net recognition)
+  tflite_flutter: ^0.12.1
+  image: ^4.1.7
+
+  # PDF generation & printing
+  pdf: ^3.11.0
+  printing: ^5.11.0
+
+  # QR Code (free, open-source)
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^5.0.0
+
+  # Charts (free, no API key)
+  fl_chart: ^0.66.0
+
+  # Sharing
+  share_plus: ^8.0.0
+
+  # Google Fonts
+  google_fonts: ^6.1.0
+
   # Utilities
   intl: ^0.18.1
+  file_picker: ^8.0.7
+  excel: ^4.0.6
 
 dev_dependencies:
   flutter_test:
@@ -35,6 +58,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/models/
 
 flutter_launcher_icons:
   android: "launcher_icon"

@@ -1,42 +1,89 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import '../services/firestore_service.dart';
+import '../services/auth_service.dart';
 import '../services/face_recognition_service.dart';
 import '../models/student_model.dart';
+import '../core/constants.dart';
+import '../core/theme.dart';
 import 'camera_capture_screen.dart';
 
 class RegisterStudentScreen extends StatefulWidget {
+  const RegisterStudentScreen({super.key});
+
   @override
   _RegisterStudentScreenState createState() => _RegisterStudentScreenState();
 }
 
 class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
   final _formKey = GlobalKey<FormState>();
+  
+  // Controllers
   final _nameController = TextEditingController();
   final _regNumberController = TextEditingController();
+  final _nicController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _parentController = TextEditingController();
+  final _emergencyController = TextEditingController();
+  final _batchController = TextEditingController();
 
-  File? _selectedImage;
+  DateTime? _selectedDob;
+  DateTime? _selectedJoinDate;
+  String _selectedGender = 'Male';
+  String? _selectedDept;
+  String _selectedStatus = 'Active';
+
+  XFile? _selectedImage;
+  Uint8List? _imageBytes; // Cached bytes — avoids re-read on every rebuild
   bool _isLoading = false;
   bool _faceRegistered = false;
   String? _errorMessage;
   List<double>? _registeredFaceFeatures;
 
-  // Multiple face samples for better recognition
-  final List<File> _capturedImages = [];
+  // Multiple face samples
+  final List<XFile> _capturedImages = [];
   final List<List<double>> _allFaceFeatures = [];
   static const int _requiredSamples = 3;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pre-populate dept if current user is department admin
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = Provider.of<AuthService>(context, listen: false);
+      if (auth.currentDepartment != null) {
+        setState(() {
+          _selectedDept = auth.currentDepartment;
+        });
+      } else {
+        setState(() {
+          _selectedDept = AppDepartment.hndIT.displayName;
+        });
+      }
+    });
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
     _regNumberController.dispose();
+    _nicController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    _addressController.dispose();
+    _parentController.dispose();
+    _emergencyController.dispose();
+    _batchController.dispose();
     super.dispose();
   }
 
-  void _setSelectedImage({File? image}) {
+  void _setSelectedImage({XFile? image}) {
     setState(() {
       _selectedImage = image;
       _faceRegistered = false;
@@ -52,11 +99,14 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
       MaterialPageRoute(builder: (_) => const CameraCaptureScreen()),
     );
     if (pickedFile != null) {
-      _setSelectedImage(image: File(pickedFile.path));
+      final bytes = await pickedFile.readAsBytes();
+      setState(() {
+        _imageBytes = bytes;
+      });
+      _setSelectedImage(image: pickedFile);
     }
   }
 
-  /// Capture multiple face samples from different angles
   Future<void> _captureMultipleSamples() async {
     if (_selectedImage == null) {
       setState(() => _errorMessage = 'Please take a photo first');
@@ -69,43 +119,35 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
     });
 
     try {
-      final faceService =
-          Provider.of<FaceRecognitionService>(context, listen: false);
+      final faceService = Provider.of<FaceRecognitionService>(context, listen: false);
       final regNumber = _regNumberController.text.trim().toUpperCase();
 
-      // Clear previous samples
       _capturedImages.clear();
       _allFaceFeatures.clear();
-
-      // Add first image
       _capturedImages.add(_selectedImage!);
 
-      // Extract features from first image
-      final firstFeatures =
-          await faceService.extractFaceFeatures(_selectedImage!);
+      final firstFeatures = await faceService.extractFaceFeatures(_selectedImage!);
       if (firstFeatures != null) {
         _allFaceFeatures.add(firstFeatures);
       }
 
-      // Show dialog to capture more samples
-      await _showCaptureDialog(faceService, regNumber);
+      if (!kIsWeb) {
+        await _showCaptureDialog(faceService, regNumber);
+      }
 
       if (_allFaceFeatures.length >= _requiredSamples) {
-        // Average all features for a robust template
         _registeredFaceFeatures = _averageFeatures(_allFaceFeatures);
         _faceRegistered = true;
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                  'Face registered with ${_allFaceFeatures.length} samples!'),
+              content: Text('Face registered with ${_allFaceFeatures.length} samples!'),
               backgroundColor: Colors.green,
             ),
           );
         }
       } else {
-        // Use whatever we have if at least one sample was captured
         if (_allFaceFeatures.isNotEmpty) {
           _registeredFaceFeatures = _allFaceFeatures.first;
           _faceRegistered = true;
@@ -113,14 +155,32 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                    'Face registered with ${_allFaceFeatures.length} sample(s)'),
+                content: Text('Face registered with ${_allFaceFeatures.length} sample(s)'),
                 backgroundColor: Colors.orange,
               ),
             );
           }
         } else {
-          throw Exception('Face not detected. Please take a clear photo.');
+          if (kIsWeb) {
+            final webFeatures = await faceService.registerFace(
+                _regNumberController.text.trim().toUpperCase(), _selectedImage!);
+            if (webFeatures != null) {
+              _registeredFaceFeatures = webFeatures;
+              _faceRegistered = true;
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Face registered (web simulation mode)'),
+                    backgroundColor: Colors.blue,
+                  ),
+                );
+              }
+            } else {
+              throw Exception('Failed to register face on web');
+            }
+          } else {
+            throw Exception('Face not detected. Please take a clear photo.');
+          }
         }
       }
     } catch (e) {
@@ -133,7 +193,6 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
     }
   }
 
-  /// Average multiple face feature vectors for robust recognition
   List<double> _averageFeatures(List<List<double>> allFeatures) {
     if (allFeatures.isEmpty) return [];
     if (allFeatures.length == 1) return allFeatures.first;
@@ -154,29 +213,25 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
     return averaged;
   }
 
-  Future<void> _showCaptureDialog(
-      FaceRecognitionService faceService, String regNumber) async {
+  Future<void> _showCaptureDialog(FaceRecognitionService faceService, String regNumber) async {
     int samplesNeeded = _requiredSamples - _capturedImages.length;
-
     if (samplesNeeded <= 0) return;
 
-    // Show instructions dialog
     final proceed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Capture More Samples'),
+        title: const Text('Capture More Samples'),
         content: Text(
-          'For better recognition, please capture $samplesNeeded more photo(s) from slightly different angles (left, right, center).\n\n'
-          'This helps the system recognize your face even with small changes in position or lighting.',
+          'Please capture $samplesNeeded more photo(s) from different angles (left, right, center) for better accuracy.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text('Use Current'),
+            child: const Text('Use Current Only'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text('Capture More'),
+            child: const Text('Capture More'),
           ),
         ],
       ),
@@ -184,26 +239,23 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
 
     if (proceed == true) {
       for (int i = 0; i < samplesNeeded; i++) {
+        if (!mounted) return;
         final XFile? pickedFile = await Navigator.push<XFile?>(
           context,
           MaterialPageRoute(builder: (_) => const CameraCaptureScreen()),
         );
 
         if (pickedFile != null) {
-          final file = File(pickedFile.path);
-          final features = await faceService.extractFaceFeatures(file);
-
+          final features = await faceService.extractFaceFeatures(pickedFile);
           if (features != null) {
-            _capturedImages.add(file);
+            _capturedImages.add(pickedFile);
             _allFaceFeatures.add(features);
-
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(
-                      'Sample ${_capturedImages.length}/$_requiredSamples captured'),
+                  content: Text('Sample ${_capturedImages.length}/$_requiredSamples captured'),
                   backgroundColor: Colors.blue,
-                  duration: Duration(seconds: 1),
+                  duration: const Duration(seconds: 1),
                 ),
               );
             }
@@ -215,7 +267,10 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
 
   Future<void> _saveStudent() async {
     if (!_formKey.currentState!.validate()) return;
-
+    if (_selectedJoinDate == null) {
+      setState(() => _errorMessage = 'Please select Course Join Date');
+      return;
+    }
     if (!_faceRegistered) {
       setState(() => _errorMessage = 'Please register face first');
       return;
@@ -227,29 +282,47 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
     });
 
     try {
-      final firestoreService =
-          Provider.of<FirestoreService>(context, listen: false);
+      final firestoreService = Provider.of<FirestoreService>(context, listen: false);
+      String faceImageBase64 = '';
+      if (_selectedImage != null) {
+        final bytes = await _selectedImage!.readAsBytes();
+        faceImageBase64 = base64Encode(bytes);
+      }
+
+      final computedBatch = _selectedJoinDate!.year.toString();
+      final differenceInDays = DateTime.now().difference(_selectedJoinDate!).inDays;
+      final approximateMonths = differenceInDays / 30.4375;
+      final computedSemester = approximateMonths < 12 ? 'First Year' : 'Second Year';
 
       Student student = Student(
         id: '',
         name: _nameController.text.trim(),
         regNumber: _regNumberController.text.trim().toUpperCase(),
-        course: 'HNDIT',
-        faceImageBase64: _selectedImage != null
-            ? base64Encode(await _selectedImage!.readAsBytes())
-            : '',
+        course: _selectedDept ?? 'HND IT',
+        faceImageBase64: faceImageBase64,
         faceFeatures: _registeredFaceFeatures ?? [],
         registeredAt: DateTime.now(),
-        isActive: true,
+        isActive: _selectedStatus == 'Active',
+        nicNumber: _nicController.text.trim().isEmpty ? null : _nicController.text.trim(),
+        dateOfBirth: _selectedDob,
+        gender: _selectedGender,
+        phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+        email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
+        address: _addressController.text.trim().isEmpty ? null : _addressController.text.trim(),
+        parentName: _parentController.text.trim().isEmpty ? null : _parentController.text.trim(),
+        emergencyContact: _emergencyController.text.trim().isEmpty ? null : _emergencyController.text.trim(),
+        department: _selectedDept,
+        academicYear: computedSemester,
+        batch: computedBatch,
+        admissionDate: _selectedJoinDate,
+        status: _selectedStatus,
       );
 
       await firestoreService.addStudent(student);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text('Student registered successfully!'),
-              backgroundColor: Colors.green),
+          const SnackBar(content: Text('Student registered successfully!'), backgroundColor: Colors.green),
         );
         Navigator.pop(context);
       }
@@ -260,109 +333,246 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
     }
   }
 
+  Widget _buildPhotoPreview() {
+    if (_selectedImage == null) {
+      return const Icon(Icons.camera_alt, size: 50, color: Colors.grey);
+    }
+    if (_imageBytes != null) {
+      return ClipOval(child: Image.memory(_imageBytes!, fit: BoxFit.cover));
+    }
+    if (kIsWeb) {
+      return ClipOval(
+        child: Image.network(_selectedImage!.path, fit: BoxFit.cover),
+      );
+    }
+    return const Center(child: CircularProgressIndicator());
+  }
+
   @override
   Widget build(BuildContext context) {
+    final auth = Provider.of<AuthService>(context, listen: false);
+    final isSuper = auth.isSuperAdmin;
+
     return Scaffold(
-      appBar: AppBar(title: Text('Register Student')),
+      appBar: AppBar(title: const Text('Register Student')),
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Photo and Face Registration Section
               Center(
                 child: Column(
                   children: [
                     Container(
-                      width: 150,
-                      height: 150,
+                      width: 130,
+                      height: 130,
                       decoration: BoxDecoration(
                         color: Colors.grey.shade200,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.blue, width: 2),
+                        border: Border.all(color: SlateTheme.primaryDeepIndigo, width: 2.5),
                       ),
-                      child: _selectedImage != null
-                          ? ClipOval(
-                              child: Image.file(_selectedImage!,
-                                  fit: BoxFit.cover))
-                          : Icon(Icons.camera_alt,
-                              size: 50, color: Colors.grey),
+                      child: _buildPhotoPreview(),
                     ),
-                    SizedBox(height: 12),
+                    const SizedBox(height: 12),
                     ElevatedButton.icon(
                       onPressed: _pickImage,
-                      icon: Icon(Icons.camera),
-                      label: Text('Take Photo'),
+                      icon: const Icon(Icons.camera),
+                      label: const Text('Take Profile Photo'),
                     ),
                     if (_selectedImage != null && !_faceRegistered)
                       Padding(
-                        padding: EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.only(top: 8),
                         child: ElevatedButton.icon(
-                          onPressed:
-                              _isLoading ? null : _captureMultipleSamples,
-                          icon: Icon(Icons.face),
-                          label: Text('Register Face (Multi-Sample)'),
-                          style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.green),
+                          onPressed: _isLoading ? null : _captureMultipleSamples,
+                          icon: const Icon(Icons.face),
+                          label: const Text('Extract & Register Face'),
+                          style: ElevatedButton.styleFrom(backgroundColor: SlateTheme.success),
                         ),
                       ),
                     if (_faceRegistered)
                       Padding(
-                        padding: EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.only(top: 8),
                         child: Chip(
-                          label: Text(
-                              'Face Registered ✓ (${_allFaceFeatures.length} samples)'),
-                          backgroundColor: Colors.green.shade100,
+                          label: const Text('Face Data Captured ✓'),
+                          backgroundColor: SlateTheme.successLight,
                         ),
                       ),
                   ],
                 ),
               ),
+
               if (_errorMessage != null) ...[
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
                 Container(
-                  padding: EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade100,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    _errorMessage!,
-                    style: TextStyle(color: Colors.red.shade700),
-                    textAlign: TextAlign.center,
-                  ),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.red.shade100, borderRadius: BorderRadius.circular(8)),
+                  child: Text(_errorMessage!, style: TextStyle(color: Colors.red.shade700), textAlign: TextAlign.center),
                 ),
               ],
-              SizedBox(height: 24),
+
+              const SizedBox(height: 24),
+              const Text('Personal Information', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo)),
+              const Divider(),
+              const SizedBox(height: 12),
+
               TextFormField(
                 controller: _nameController,
-                decoration: InputDecoration(
-                  labelText: 'Full Name',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) =>
-                    value == null || value.isEmpty ? 'Enter name' : null,
+                decoration: const InputDecoration(labelText: 'Full Name', prefixIcon: Icon(Icons.person)),
+                validator: (value) => value == null || value.isEmpty ? 'Enter full name' : null,
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 12),
+
               TextFormField(
-                controller: _regNumberController,
-                decoration: InputDecoration(
-                  labelText: 'Registration Number (e.g., SAM001)',
-                  border: OutlineInputBorder(),
-                  helperText: 'Format: XXX000',
-                ),
-                validator: (value) => value == null || value.isEmpty
-                    ? 'Enter registration number'
-                    : null,
+                controller: _nicController,
+                decoration: const InputDecoration(labelText: 'NIC Number', prefixIcon: Icon(Icons.credit_card)),
+                validator: (value) => value == null || value.isEmpty ? 'Enter NIC number' : null,
               ),
-              SizedBox(height: 24),
+              const SizedBox(height: 12),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: DateTime.now().subtract(const Duration(days: 6570)),
+                          firstDate: DateTime(1980),
+                          lastDate: DateTime.now(),
+                        );
+                        if (date != null) {
+                          setState(() => _selectedDob = date);
+                        }
+                      },
+                      icon: const Icon(Icons.cake),
+                      label: Text(_selectedDob == null
+                          ? 'Select DOB'
+                          : DateFormat('yyyy-MM-dd').format(_selectedDob!)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedGender,
+                      decoration: const InputDecoration(labelText: 'Gender'),
+                      items: GenderOptions.all.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
+                      onChanged: (val) => setState(() => _selectedGender = val!),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _phoneController,
+                decoration: const InputDecoration(labelText: 'Phone Number', prefixIcon: Icon(Icons.phone)),
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _emailController,
+                decoration: const InputDecoration(labelText: 'Email Address', prefixIcon: Icon(Icons.email)),
+                keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _addressController,
+                decoration: const InputDecoration(labelText: 'Address', prefixIcon: Icon(Icons.home)),
+                maxLines: 2,
+              ),
+
+              const SizedBox(height: 24),
+              const Text('Academic Details', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo)),
+              const Divider(),
+              const SizedBox(height: 12),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _regNumberController,
+                      decoration: const InputDecoration(labelText: 'Registration Number', prefixIcon: Icon(Icons.numbers)),
+                      validator: (value) => value == null || value.isEmpty ? 'Enter reg number' : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _selectedJoinDate ?? DateTime.now(),
+                          firstDate: DateTime(2010),
+                          lastDate: DateTime.now(),
+                        );
+                        if (picked != null) {
+                          setState(() => _selectedJoinDate = picked);
+                        }
+                      },
+                      child: InputDecorator(
+                        decoration: const InputDecoration(labelText: 'Course Join Date', prefixIcon: Icon(Icons.calendar_today)),
+                        child: Text(_selectedJoinDate != null ? DateFormat('yyyy-MM-dd').format(_selectedJoinDate!) : 'Select Date'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedDept,
+                      decoration: const InputDecoration(labelText: 'Department'),
+                      items: AppDepartment.allNames
+                          .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                          .toList(),
+                      onChanged: isSuper ? (val) => setState(() => _selectedDept = val) : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedStatus,
+                      decoration: const InputDecoration(labelText: 'Student Status'),
+                      items: StudentStatus.allNames
+                          .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                          .toList(),
+                      onChanged: (val) => setState(() => _selectedStatus = val!),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+              const Text('Emergency Contact', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo)),
+              const Divider(),
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _parentController,
+                decoration: const InputDecoration(labelText: 'Guardian/Parent Name', prefixIcon: Icon(Icons.family_restroom)),
+              ),
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _emergencyController,
+                decoration: const InputDecoration(labelText: 'Emergency Phone Number', prefixIcon: Icon(Icons.contact_phone)),
+                keyboardType: TextInputType.phone,
+              ),
+
+              const SizedBox(height: 32),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _saveStudent,
-                  child: _isLoading
-                      ? CircularProgressIndicator()
-                      : Text('Save Student'),
+                  child: _isLoading ? const CircularProgressIndicator() : const Text('Save Student Record'),
                 ),
               ),
             ],
