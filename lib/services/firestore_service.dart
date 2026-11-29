@@ -5,6 +5,7 @@ import '../models/id_card_template_model.dart';
 import '../models/subject_model.dart';
 import '../models/exam_result_model.dart';
 import '../models/timetable_model.dart';
+import '../models/attendance_model.dart';
 import '../core/constants.dart';
 
 class FirestoreService {
@@ -170,7 +171,7 @@ class FirestoreService {
   // ANALYTICS & STATS
   // ══════════════════════════════════════════════════════════════════════════
 
-  /// Returns student enrollment counts per day for the last [days] days (stub — returns zeros)
+  /// Returns real attendance counts per day for the last [days] days
   Future<Map<String, int>> getAttendanceTrendLastDays(int days) async {
     final now = DateTime.now();
     final Map<String, int> trend = {};
@@ -178,6 +179,27 @@ class FirestoreService {
       final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: i));
       final key = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
       trend[key] = 0;
+    }
+
+    try {
+      final startDate = DateTime(now.year, now.month, now.day).subtract(Duration(days: days));
+      final startKey = '${startDate.year}-${startDate.month.toString().padLeft(2, '0')}-${startDate.day.toString().padLeft(2, '0')}';
+      
+      final snap = await _firestore
+          .collection('attendance_sessions')
+          .where('date', isGreaterThanOrEqualTo: startKey)
+          .get();
+
+      for (final doc in snap.docs) {
+        final d = doc.data();
+        final dateKey = d['date'] as String?;
+        final count = (d['presentCount'] as num?)?.toInt() ?? 0;
+        if (dateKey != null && trend.containsKey(dateKey)) {
+          trend[dateKey] = (trend[dateKey] ?? 0) + count;
+        }
+      }
+    } catch (_) {
+      // Fallback gracefully to initialized trend map
     }
     return trend;
   }
@@ -516,6 +538,152 @@ class FirestoreService {
       return null;
     } catch (e) {
       return null;
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ATTENDANCE ENGINE & 80% ELIGIBILITY
+  // ══════════════════════════════════════════════════════════════════════════
+
+  /// Creates a new attendance session or returns the active one for today
+  Future<AttendanceSession> createOrGetActiveSession({
+    required String department,
+    required String batch,
+    required String academicYear,
+    required String semester,
+    required String subjectCode,
+    required String subjectName,
+    int totalStudents = 0,
+  }) async {
+    final now = DateTime.now();
+    final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+    try {
+      final query = await _firestore
+          .collection('attendance_sessions')
+          .where('department', isEqualTo: department)
+          .where('subjectCode', isEqualTo: subjectCode)
+          .where('date', isEqualTo: todayStr)
+          .where('isOpen', isEqualTo: true)
+          .limit(1)
+          .get();
+
+      if (query.docs.isNotEmpty) {
+        final doc = query.docs.first;
+        return AttendanceSession.fromMap(doc.id, doc.data());
+      }
+
+      final newSession = AttendanceSession(
+        id: '',
+        department: department,
+        batch: batch,
+        academicYear: academicYear,
+        semester: semester,
+        subjectCode: subjectCode,
+        subjectName: subjectName,
+        date: todayStr,
+        startTime: now,
+        totalStudents: totalStudents,
+        presentCount: 0,
+        isOpen: true,
+      );
+
+      final docRef = await _firestore.collection('attendance_sessions').add(newSession.toMap());
+      return AttendanceSession.fromMap(docRef.id, newSession.toMap());
+    } catch (e) {
+      throw Exception('Failed to initialize attendance session: $e');
+    }
+  }
+
+  /// Records attendance for a student. Returns true if newly marked, false if already marked.
+  Future<bool> markAttendance({
+    required String sessionId,
+    required Student student,
+    String method = 'Face',
+    double confidence = 100.0,
+  }) async {
+    try {
+      final recordRef = _firestore
+          .collection('attendance_sessions')
+          .doc(sessionId)
+          .collection('records')
+          .doc(student.regNumber.toUpperCase());
+
+      final existing = await recordRef.get();
+      if (existing.exists) {
+        return false; // Already marked
+      }
+
+      final now = DateTime.now();
+      final record = AttendanceRecord(
+        id: recordRef.id,
+        sessionId: sessionId,
+        studentId: student.id,
+        regNumber: student.regNumber.toUpperCase(),
+        studentName: student.name,
+        timestamp: now,
+        status: 'Present',
+        method: method,
+        confidence: confidence,
+      );
+
+      await recordRef.set(record.toMap());
+
+      // Atomically increment session counter
+      await _firestore.collection('attendance_sessions').doc(sessionId).update({
+        'presentCount': FieldValue.increment(1),
+      });
+
+      // Also record in student's personal attendance index for fast lookup
+      await _firestore
+          .collection('students')
+          .doc(student.id)
+          .collection('attendance_logs')
+          .doc(sessionId)
+          .set({
+        'sessionId': sessionId,
+        'date': '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
+        'timestamp': Timestamp.fromDate(now),
+        'method': method,
+      });
+
+      return true;
+    } catch (e) {
+      throw Exception('Failed to record attendance: $e');
+    }
+  }
+
+  /// Calculates student attendance statistics and checks the 80% SLIATE exam eligibility rule
+  Future<StudentAttendanceStats> getStudentAttendanceStats(Student student) async {
+    try {
+      // 1. Get total sessions conducted for this student's department
+      final sessionsSnap = await _firestore
+          .collection('attendance_sessions')
+          .where('department', isEqualTo: student.displayDepartment)
+          .get();
+
+      final totalSessions = sessionsSnap.docs.length;
+
+      // 2. Get sessions attended by this student
+      final attendedSnap = await _firestore
+          .collection('students')
+          .doc(student.id)
+          .collection('attendance_logs')
+          .get();
+
+      final attendedSessions = attendedSnap.docs.length;
+
+      return StudentAttendanceStats(
+        regNumber: student.regNumber,
+        totalSessions: totalSessions > 0 ? totalSessions : 1, // Avoid division by zero
+        attendedSessions: attendedSessions,
+      );
+    } catch (_) {
+      return StudentAttendanceStats(
+        regNumber: student.regNumber,
+        totalSessions: 1,
+        attendedSessions: 1,
+      );
     }
   }
 }

@@ -373,7 +373,7 @@ class _EditStudentDialogState extends State<_EditStudentDialog> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _selectedDept,
+                initialValue: _selectedDept,
                 decoration: const InputDecoration(labelText: 'Department'),
                 // Security: dept admin cannot change student's department
                 items: AppDepartment.allNames.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),

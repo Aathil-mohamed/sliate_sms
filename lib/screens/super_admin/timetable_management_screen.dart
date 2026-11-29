@@ -81,8 +81,8 @@ class _TimetableManagementScreenState extends State<TimetableManagementScreen> {
     final base64Data = base64Encode(bytes);
     final ext = file.extension?.toLowerCase() ?? '';
 
+    if (!mounted) return;
     setState(() => _isLoading = true);
-    // Capture service before await to avoid BuildContext-across-async-gap
     final fs = Provider.of<FirestoreService>(context, listen: false);
 
     try {
@@ -155,7 +155,7 @@ class _TimetableManagementScreenState extends State<TimetableManagementScreen> {
                       )
                     else
                       DropdownButtonFormField<String>(
-                        value: selectedSubjCode,
+                        initialValue: selectedSubjCode,
                         decoration: const InputDecoration(labelText: 'Subject'),
                         items: _subjects
                             .map((e) => DropdownMenuItem(value: e.code, child: Text('${e.name} (${e.code})')))

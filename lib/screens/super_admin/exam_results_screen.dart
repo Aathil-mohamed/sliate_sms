@@ -85,8 +85,8 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
     final base64Data = base64Encode(bytes);
     final ext = file.extension?.toLowerCase() ?? '';
 
+    if (!mounted) return;
     setState(() => _isLoading = true);
-    // Capture fs before any await so we don't use BuildContext across async gaps
     final fs = Provider.of<FirestoreService>(context, listen: false);
 
     try {
@@ -651,7 +651,7 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                     children: [
                       if (existing == null)
                         DropdownButtonFormField<Student>(
-                          value: selectedStudent,
+                          initialValue: selectedStudent,
                           decoration: const InputDecoration(labelText: 'Select Student'),
                           items: _students
                               .map((s) => DropdownMenuItem(value: s, child: Text('${s.name} (${s.regNumber})')))

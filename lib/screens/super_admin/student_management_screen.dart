@@ -45,11 +45,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: Row(
+              title: const Row(
                 children: [
-                  const Icon(Icons.edit_note, color: SlateTheme.primaryDeepIndigo),
-                  const SizedBox(width: 8),
-                  const Text('Edit Student Info'),
+                  Icon(Icons.edit_note, color: SlateTheme.primaryDeepIndigo),
+                  SizedBox(width: 8),
+                  Text('Edit Student Info'),
                 ],
               ),
               content: SizedBox(
@@ -68,7 +68,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        value: selectedDept,
+                        initialValue: selectedDept,
                         decoration: const InputDecoration(labelText: 'Department'),
                         items: AppDepartment.allNames.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
                         onChanged: (v) => setDialogState(() => selectedDept = v),
@@ -93,7 +93,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        value: selectedStatus,
+                        initialValue: selectedStatus,
                         decoration: const InputDecoration(labelText: 'Status'),
                         items: StudentStatus.allNames.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
                         onChanged: (v) => setDialogState(() => selectedStatus = v),
@@ -105,7 +105,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        value: selectedGender,
+                        initialValue: selectedGender,
                         decoration: const InputDecoration(labelText: 'Gender'),
                         items: GenderOptions.all.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
                         onChanged: (v) => setDialogState(() => selectedGender = v),

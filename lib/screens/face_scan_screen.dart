@@ -15,7 +15,7 @@ class FaceScanScreen extends StatefulWidget {
   const FaceScanScreen({super.key});
 
   @override
-  _FaceScanScreenState createState() => _FaceScanScreenState();
+  State<FaceScanScreen> createState() => _FaceScanScreenState();
 }
 
 class _FaceScanScreenState extends State<FaceScanScreen> {
@@ -36,6 +36,7 @@ class _FaceScanScreenState extends State<FaceScanScreen> {
 
   Future<void> _loadRegisteredFaces() async {
     try {
+      if (!mounted) return;
       final auth = Provider.of<AuthService>(context, listen: false);
       final firestoreService = Provider.of<FirestoreService>(context, listen: false);
       final faceService = Provider.of<FaceRecognitionService>(context, listen: false);
@@ -160,6 +161,7 @@ class _FaceScanScreenState extends State<FaceScanScreen> {
         return;
       }
 
+      if (!mounted) return;
       final auth = Provider.of<AuthService>(context, listen: false);
       if (auth.currentDepartment != null &&
           student.displayDepartment != auth.currentDepartment) {
@@ -182,13 +184,34 @@ class _FaceScanScreenState extends State<FaceScanScreen> {
   }
 
   void _redirectToProfile(Student student, String confidencePercent) async {
+    final fs = Provider.of<FirestoreService>(context, listen: false);
+    bool isNewMark = false;
+    try {
+      final session = await fs.createOrGetActiveSession(
+        department: student.displayDepartment,
+        batch: student.displayBatch,
+        academicYear: student.displayAcademicYear,
+        semester: student.displaySemester,
+        subjectCode: 'GEN',
+        subjectName: 'General Lecture Session',
+      );
+      isNewMark = await fs.markAttendance(
+        sessionId: session.id,
+        student: student,
+        method: 'Face',
+        confidence: double.tryParse(confidencePercent) ?? 95.0,
+      );
+    } catch (_) {}
+
     setState(() {
-      _statusMessage = 'Face matched successfully! (Confidence: $confidencePercent%)';
+      _statusMessage = isNewMark
+          ? 'Attendance Marked Present! (Confidence: $confidencePercent%)'
+          : 'Already Marked Present Today! ($confidencePercent%)';
       _statusColor = SlateTheme.success;
       _isLoading = false;
     });
 
-    await Future.delayed(const Duration(milliseconds: 1500));
+    await Future.delayed(const Duration(milliseconds: 1200));
 
     if (!mounted) return;
 
@@ -196,13 +219,40 @@ class _FaceScanScreenState extends State<FaceScanScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.check_circle, color: SlateTheme.success, size: 28),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(student.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+            ),
+          ],
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: SlateTheme.successLight,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                isNewMark ? '✓ Attendance Recorded: Present' : '✓ Already Checked-In for Today',
+                style: const TextStyle(color: SlateTheme.success, fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('Reg No: ${student.regNumber}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text('Department: ${student.displayDepartment}'),
+            Text('Confidence Match: $confidencePercent%'),
+            const SizedBox(height: 16),
+            const Divider(),
             ListTile(
               leading: const Icon(Icons.person_outline, color: Colors.indigo),
-              title: const Text('Student Details'),
+              title: const Text('View Full Student Profile'),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.pushReplacement(
@@ -211,10 +261,9 @@ class _FaceScanScreenState extends State<FaceScanScreen> {
                 );
               },
             ),
-            const Divider(),
             ListTile(
               leading: const Icon(Icons.analytics_outlined, color: Colors.amber),
-              title: const Text('Exam Results'),
+              title: const Text('View Exam Results'),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.pushReplacement(
@@ -225,6 +274,20 @@ class _FaceScanScreenState extends State<FaceScanScreen> {
             ),
           ],
         ),
+        actions: [
+          ElevatedButton.icon(
+            icon: const Icon(Icons.camera_alt),
+            label: const Text('Scan Next Student'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              setState(() {
+                _capturedImage = null;
+                _statusMessage = 'Ready to scan next student';
+                _statusColor = Colors.grey;
+              });
+            },
+          ),
+        ],
       ),
     );
   }

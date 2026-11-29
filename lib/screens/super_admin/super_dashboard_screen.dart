@@ -12,6 +12,7 @@ import 'analytics_screen.dart';
 import 'id_card_hub_screen.dart';
 import '../face_scan_screen.dart';
 import '../dept_admin/qr_scanner_screen.dart';
+import '../../core/ui/palette_switcher.dart';
 
 class SuperDashboardScreen extends StatefulWidget {
   const SuperDashboardScreen({super.key});
@@ -89,19 +90,19 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Column(
+                              const Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     AppConstants.instituteName,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: SlateTheme.accentGold,
                                       fontSize: 22,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 3,
                                     ),
                                   ),
-                                  const Text(
+                                  Text(
                                     'Super Admin Dashboard',
                                     style: TextStyle(
                                       color: Colors.white70,
@@ -110,7 +111,11 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
                                   ),
                                 ],
                               ),
-                              PopupMenuButton<String>(
+                              Row(
+                                children: [
+                                  const PaletteSwitcherButton(),
+                                  const SizedBox(width: 4),
+                                  PopupMenuButton<String>(
                                 icon: const CircleAvatar(
                                   backgroundColor: SlateTheme.accentGold,
                                   child: Icon(Icons.admin_panel_settings,
@@ -140,6 +145,8 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
                                       Text('Logout'),
                                     ]),
                                   ),
+                                ],
+                              ),
                                 ],
                               ),
                             ],
@@ -199,11 +206,11 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
                             decoration: BoxDecoration(
                               color: SlateTheme.surface,
                               borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
+                              boxShadow: const [
                                 BoxShadow(
                                   color: SlateTheme.cardShadow,
                                   blurRadius: 6,
-                                  offset: const Offset(0, 2),
+                                  offset: Offset(0, 2),
                                 ),
                               ],
                             ),

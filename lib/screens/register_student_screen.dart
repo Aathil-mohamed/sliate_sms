@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../services/firestore_service.dart';
@@ -16,7 +17,7 @@ class RegisterStudentScreen extends StatefulWidget {
   const RegisterStudentScreen({super.key});
 
   @override
-  _RegisterStudentScreenState createState() => _RegisterStudentScreenState();
+  State<RegisterStudentScreen> createState() => _RegisterStudentScreenState();
 }
 
 class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
@@ -286,7 +287,20 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
       String faceImageBase64 = '';
       if (_selectedImage != null) {
         final bytes = await _selectedImage!.readAsBytes();
-        faceImageBase64 = base64Encode(bytes);
+        try {
+          // Zero-cost on-device compression: shrinks 3MB photos to ~15KB to protect Firestore Free Tier
+          final original = img.decodeImage(bytes);
+          if (original != null) {
+            final oriented = img.bakeOrientation(original);
+            final resized = img.copyResize(oriented, width: 220, height: 220);
+            final compressedBytes = img.encodeJpg(resized, quality: 65);
+            faceImageBase64 = base64Encode(compressedBytes);
+          } else {
+            faceImageBase64 = base64Encode(bytes);
+          }
+        } catch (_) {
+          faceImageBase64 = base64Encode(bytes);
+        }
       }
 
       final computedBatch = _selectedJoinDate!.year.toString();
@@ -393,10 +407,10 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                         ),
                       ),
                     if (_faceRegistered)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
                         child: Chip(
-                          label: const Text('Face Data Captured ✓'),
+                          label: Text('Face Data Captured ✓'),
                           backgroundColor: SlateTheme.successLight,
                         ),
                       ),
@@ -456,7 +470,7 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _selectedGender,
+                      initialValue: _selectedGender,
                       decoration: const InputDecoration(labelText: 'Gender'),
                       items: GenderOptions.all.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
                       onChanged: (val) => setState(() => _selectedGender = val!),
@@ -528,7 +542,7 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _selectedDept,
+                      initialValue: _selectedDept,
                       decoration: const InputDecoration(labelText: 'Department'),
                       items: AppDepartment.allNames
                           .map((d) => DropdownMenuItem(value: d, child: Text(d)))
@@ -539,7 +553,7 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _selectedStatus,
+                      initialValue: _selectedStatus,
                       decoration: const InputDecoration(labelText: 'Student Status'),
                       items: StudentStatus.allNames
                           .map((s) => DropdownMenuItem(value: s, child: Text(s)))

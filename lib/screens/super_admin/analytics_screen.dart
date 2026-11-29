@@ -65,19 +65,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── Attendance Trend ───────────────────────────────────────
-                  _SectionTitle('Attendance Trend (Last 7 Days)'),
+                  const _SectionTitle('Attendance Trend (Last 7 Days)'),
                   const SizedBox(height: 12),
                   _TrendBarChart(data: _trendData),
                   const SizedBox(height: 24),
 
                   // ── Students by Department ─────────────────────────────────
-                  _SectionTitle('Students by Department'),
+                  const _SectionTitle('Students by Department'),
                   const SizedBox(height: 12),
                   _DeptBarChart(deptCounts: _deptCounts),
                   const SizedBox(height: 24),
 
                   // ── Student Status ─────────────────────────────────────────
-                  _SectionTitle('Student Status'),
+                  const _SectionTitle('Student Status'),
                   const SizedBox(height: 12),
                   _StatusCards(statusCounts: _statusCounts),
                   const SizedBox(height: 16),
@@ -133,11 +133,11 @@ class _TrendBarChart extends StatelessWidget {
       decoration: BoxDecoration(
         color: SlateTheme.surface,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
               color: SlateTheme.cardShadow,
               blurRadius: 8,
-              offset: const Offset(0, 2)),
+              offset: Offset(0, 2)),
         ],
       ),
       child: BarChart(
@@ -218,11 +218,11 @@ class _DeptBarChart extends StatelessWidget {
       decoration: BoxDecoration(
         color: SlateTheme.surface,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
               color: SlateTheme.cardShadow,
               blurRadius: 8,
-              offset: const Offset(0, 2)),
+              offset: Offset(0, 2)),
         ],
       ),
       child: BarChart(

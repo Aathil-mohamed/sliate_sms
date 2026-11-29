@@ -398,7 +398,7 @@ class _StudentCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: SlateTheme.surface,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: SlateTheme.cardShadow, blurRadius: 6, offset: const Offset(0, 2))],
+        boxShadow: const [BoxShadow(color: SlateTheme.cardShadow, blurRadius: 6, offset: Offset(0, 2))],
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),

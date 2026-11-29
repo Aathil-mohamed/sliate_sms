@@ -79,7 +79,7 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: selectedRole,
+                  initialValue: selectedRole,
                   decoration: const InputDecoration(labelText: 'Role'),
                   items: AdminRole.values
                       .map((r) => DropdownMenuItem(
@@ -95,7 +95,7 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
                 if (selectedRole == AdminRole.deptAdmin.value) ...[
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: selectedDept,
+                    initialValue: selectedDept,
                     decoration:
                         const InputDecoration(labelText: 'Department'),
                     items: AppDepartment.allNames
@@ -228,7 +228,7 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: selectedRole,
+                  initialValue: selectedRole,
                   decoration: const InputDecoration(labelText: 'Role'),
                   items: AdminRole.values
                       .map((r) => DropdownMenuItem(
@@ -244,7 +244,7 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
                 if (selectedRole == AdminRole.deptAdmin.value) ...[
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: selectedDept,
+                    initialValue: selectedDept,
                     decoration:
                         const InputDecoration(labelText: 'Department'),
                     items: AppDepartment.allNames
@@ -396,11 +396,11 @@ class _ManageAdminsScreenState extends State<ManageAdminsScreen> {
                 decoration: BoxDecoration(
                   color: SlateTheme.surface,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
+                  boxShadow: const [
                     BoxShadow(
                         color: SlateTheme.cardShadow,
                         blurRadius: 6,
-                        offset: const Offset(0, 2)),
+                        offset: Offset(0, 2)),
                   ],
                 ),
                 child: ListTile(

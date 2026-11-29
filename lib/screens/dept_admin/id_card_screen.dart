@@ -62,7 +62,7 @@ class _IdCardScreenState extends State<IdCardScreen> {
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: DropdownButtonFormField<String>(
-                      value: _selectedFilter,
+                      initialValue: _selectedFilter,
                       decoration: const InputDecoration(
                         labelText: 'Filter by Department',
                         border: OutlineInputBorder(),

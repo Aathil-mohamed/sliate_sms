@@ -24,9 +24,9 @@ class DashboardScreen extends StatelessWidget {
             children: [
               const CircularProgressIndicator(color: SlateTheme.accentGold),
               const SizedBox(height: 20),
-              Text(
+              const Text(
                 AppConstants.instituteName,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
                   fontSize: 28,
                   fontWeight: FontWeight.bold,

@@ -8,6 +8,9 @@ import '../../core/theme.dart';
 import '../../models/student_model.dart';
 import '../shared/student_qr_screen.dart';
 import '../../services/id_card_generator.dart';
+import 'package:provider/provider.dart';
+import '../../services/firestore_service.dart';
+import '../../models/attendance_model.dart';
 
 class StudentProfileScreen extends StatefulWidget {
   final Student student;
@@ -330,6 +333,116 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 18),
+
+            // Attendance & 80% Rule Exam Eligibility Section
+            _buildSectionHeader('Attendance & Exam Eligibility'),
+            FutureBuilder<StudentAttendanceStats>(
+              future: Provider.of<FirestoreService>(context, listen: false).getStudentAttendanceStats(s),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  );
+                }
+
+                final stats = snapshot.data ?? StudentAttendanceStats(regNumber: s.regNumber, totalSessions: 1, attendedSessions: 1);
+                final percent = stats.percentage;
+                final isEligible = stats.isExamEligible;
+
+                return Card(
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Overall Attendance', style: TextStyle(fontSize: 14, color: SlateTheme.textSecondary)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${percent.toStringAsFixed(1)}%',
+                                  style: TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.bold,
+                                    color: isEligible ? SlateTheme.success : SlateTheme.error,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isEligible ? SlateTheme.successLight : SlateTheme.errorLight,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isEligible ? SlateTheme.success : SlateTheme.error,
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isEligible ? Icons.verified : Icons.warning_amber_rounded,
+                                    color: isEligible ? SlateTheme.success : SlateTheme.error,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    isEligible ? 'EXAM ELIGIBLE (≥ 80%)' : 'BARRED (< 80%)',
+                                    style: TextStyle(
+                                      color: isEligible ? SlateTheme.success : SlateTheme.error,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: (percent / 100.0).clamp(0.0, 1.0),
+                            minHeight: 10,
+                            backgroundColor: Colors.grey.shade200,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              isEligible ? SlateTheme.success : SlateTheme.error,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Classes Attended: ${stats.attendedSessions} / ${stats.totalSessions}',
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                            ),
+                            const Text(
+                              'SLIATE 80% Rule',
+                              style: TextStyle(fontSize: 12, color: SlateTheme.textHint, fontStyle: FontStyle.italic),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 24),
 

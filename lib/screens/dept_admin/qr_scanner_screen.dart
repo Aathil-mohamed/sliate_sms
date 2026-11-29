@@ -60,17 +60,62 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
           return;
         }
 
+        bool isNewMark = false;
+        try {
+          final session = await fs.createOrGetActiveSession(
+            department: student.displayDepartment,
+            batch: student.displayBatch,
+            academicYear: student.displayAcademicYear,
+            semester: student.displaySemester,
+            subjectCode: 'GEN',
+            subjectName: 'QR Gate Check-In',
+          );
+          isNewMark = await fs.markAttendance(
+            sessionId: session.id,
+            student: student,
+            method: 'QR',
+            confidence: 100.0,
+          );
+        } catch (_) {}
+
+        if (!mounted) return;
+
         showDialog(
           context: context,
           barrierDismissible: false,
           builder: (ctx) => AlertDialog(
-            title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                const Icon(Icons.qr_code_scanner, color: Colors.indigo, size: 28),
+                const SizedBox(width: 8),
+                Expanded(child: Text(student.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17))),
+              ],
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.green.shade300),
+                  ),
+                  child: Text(
+                    isNewMark ? '✓ Attendance Recorded: Present (QR Verified)' : '✓ Already Checked-In for Today',
+                    style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text('Reg No: ${student.regNumber}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text('Department: ${student.displayDepartment}'),
+                const SizedBox(height: 14),
+                const Divider(),
                 ListTile(
                   leading: const Icon(Icons.person_outline, color: Colors.indigo),
-                  title: const Text('Student Details'),
+                  title: const Text('View Student Profile'),
                   onTap: () {
                     Navigator.pop(ctx);
                     Navigator.pushReplacement(
@@ -79,10 +124,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                     );
                   },
                 ),
-                const Divider(),
                 ListTile(
                   leading: const Icon(Icons.analytics_outlined, color: Colors.amber),
-                  title: const Text('Exam Results'),
+                  title: const Text('View Exam Results'),
                   onTap: () {
                     Navigator.pop(ctx);
                     Navigator.pushReplacement(
@@ -93,6 +137,17 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 ),
               ],
             ),
+            actions: [
+              ElevatedButton.icon(
+                icon: const Icon(Icons.refresh),
+                label: const Text('Scan Next Code'),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  setState(() => _processed = false);
+                  _controller.start();
+                },
+              ),
+            ],
           ),
         );
       } else {
