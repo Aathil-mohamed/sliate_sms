@@ -45,16 +45,20 @@ class _StudentResultsViewerState extends State<StudentResultsViewer> {
   @override
   Widget build(BuildContext context) {
     final studentSem = widget.student.displaySemester;
+    final match = RegExp(r'Semester (\d+)').firstMatch(studentSem);
+    final int currentSemNum = match != null
+        ? int.parse(match.group(1)!)
+        : (widget.student.currentSemesterNumber ?? 4);
 
-    // Filter semesters to only show those up to the student's current semester
-    List<String> visibleSemesters = ['Semester 1'];
-    if (studentSem == 'Semester 2') {
-      visibleSemesters = ['Semester 1', 'Semester 2'];
-    } else if (studentSem == 'Semester 3') {
-      visibleSemesters = ['Semester 1', 'Semester 2', 'Semester 3'];
-    } else if (studentSem == 'Semester 4' || studentSem == 'Completed') {
-      visibleSemesters = ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4'];
-    }
+    final int maxSem = widget.student.displayProgrammeCode == 'HNDA' ? 8 : 4;
+    final int effectiveSem = (widget.student.isProgrammeCompleted)
+        ? maxSem
+        : currentSemNum.clamp(1, maxSem);
+
+    final List<String> visibleSemesters = List.generate(
+      effectiveSem,
+      (i) => 'Semester ${i + 1}',
+    );
 
     if (_selectedSemesterIndex >= visibleSemesters.length) {
       _selectedSemesterIndex = visibleSemesters.length - 1;

@@ -242,10 +242,35 @@ class _StudentListScreenState extends State<StudentListScreen> {
                                         const Icon(Icons.school_outlined, size: 14, color: Colors.grey),
                                         const SizedBox(width: 4),
                                         Text(
-                                          student.displayDepartment,
+                                          '${student.displayDepartment} • ${student.displayAcademicYear}',
                                           style: const TextStyle(fontSize: 12),
                                         ),
                                       ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: (student.displayAcademicStatus == 'Repeat Required'
+                                                ? Colors.red
+                                                : (student.displayAcademicStatus == 'Programme Completed'
+                                                    ? Colors.green
+                                                    : SlateTheme.primaryDeepIndigo))
+                                            .withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        student.displayAcademicStatus,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: student.displayAcademicStatus == 'Repeat Required'
+                                              ? Colors.red
+                                              : (student.displayAcademicStatus == 'Programme Completed'
+                                                  ? Colors.green
+                                                  : SlateTheme.primaryDeepIndigo),
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),

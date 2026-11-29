@@ -42,14 +42,26 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
     _loadAll();
   }
 
+  String _computeYear(String semester) {
+    if (semester == 'Semester 1' || semester == 'Semester 2') return 'First Year';
+    if (semester == 'Semester 3' || semester == 'Semester 4') return 'Second Year';
+    if (semester == 'Semester 5' || semester == 'Semester 6') return 'Third Year';
+    return 'Fourth Year';
+  }
+
+  List<String> get _availableSemesters {
+    if (_selectedDept == 'HND A') {
+      return List.generate(8, (i) => 'Semester ${i + 1}');
+    }
+    return ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4'];
+  }
+
   Future<void> _loadAll() async {
     setState(() => _isLoading = true);
     // Capture fs before await to avoid using BuildContext across async gaps
     final fs = Provider.of<FirestoreService>(context, listen: false);
     try {
-      final computedYear = (_selectedSem == 'Semester 1' || _selectedSem == 'Semester 2')
-          ? 'First Year'
-          : 'Second Year';
+      final computedYear = _computeYear(_selectedSem);
       
       // Load files, results, and subjects for the current selection
       final files = await fs.getExamResultFiles(_selectedDept, _selectedBatch, _selectedSem);
@@ -280,9 +292,7 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
       }
     }
 
-    final computedYear = (_selectedSem == 'Semester 1' || _selectedSem == 'Semester 2')
-        ? 'First Year'
-        : 'Second Year';
+    final computedYear = _computeYear(_selectedSem);
 
     for (final reg in studentGrades.keys) {
       final student = _students.firstWhere(
@@ -462,9 +472,7 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
       }
     }
 
-    final computedYear = (_selectedSem == 'Semester 1' || _selectedSem == 'Semester 2')
-        ? 'First Year'
-        : 'Second Year';
+    final computedYear = _computeYear(_selectedSem);
 
     for (final reg in studentGrades.keys) {
       final student = _students.firstWhere(
@@ -732,9 +740,7 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                         ));
                       }
 
-                      final computedYear = (_selectedSem == 'Semester 1' || _selectedSem == 'Semester 2')
-                          ? 'First Year'
-                          : 'Second Year';
+                      final computedYear = _computeYear(_selectedSem);
 
                       final result = StudentSemesterResult(
                         id: existing?.id ?? '',
@@ -812,7 +818,12 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                     items: AppDepartment.allNames.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
                     onChanged: (v) {
                       if (v != null) {
-                        setState(() => _selectedDept = v);
+                        setState(() {
+                          _selectedDept = v;
+                          if (!_availableSemesters.contains(_selectedSem)) {
+                            _selectedSem = _availableSemesters.first;
+                          }
+                        });
                         _loadAll();
                       }
                     },
@@ -841,7 +852,7 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                     value: _selectedSem,
                     isExpanded: true,
                     style: const TextStyle(color: Colors.white, fontSize: 13),
-                    items: ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4']
+                    items: _availableSemesters
                         .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                         .toList(),
                     onChanged: (v) {

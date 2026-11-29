@@ -174,6 +174,7 @@ class FirestoreService {
         'regNumber': regNumber.toUpperCase(),
         'course': course,
         'department': department ?? course,
+        'programmeCode': (department ?? course).replaceAll(' ', ''),
       });
     } catch (e) {
       throw Exception('Failed to update student info: $e');

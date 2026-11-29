@@ -260,13 +260,22 @@ class _StudentCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Row(
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
                     children: [
                       _Badge(student.displayDepartment,
                           SlateTheme.primaryDeepIndigo),
-                      const SizedBox(width: 6),
                       _Badge(
                           student.displayAcademicYear, SlateTheme.success),
+                      _Badge(
+                        student.displayAcademicStatus,
+                        student.displayAcademicStatus == 'Repeat Required'
+                            ? Colors.red
+                            : (student.displayAcademicStatus == 'Programme Completed'
+                                ? Colors.green
+                                : Colors.blue),
+                      ),
                     ],
                   ),
                 ],

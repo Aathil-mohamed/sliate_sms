@@ -27,7 +27,15 @@ class _TimetableManagementScreenState extends State<TimetableManagementScreen> {
   List<SubjectModel> _subjects = [];
   bool _isLoading = false;
 
-  final List<String> _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+  final List<String> _days = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
   final List<String> _times = [
     '08.30 - 09.30',
     '09.30 - 10.30',
@@ -39,6 +47,28 @@ class _TimetableManagementScreenState extends State<TimetableManagementScreen> {
     '03.00 - 04.00',
     '04.00 - 05.00',
   ];
+
+  List<String> get _availableYears {
+    if (_selectedDept == 'HND A') {
+      return AcademicYear.allNames;
+    }
+    return ['First Year', 'Second Year'];
+  }
+
+  List<String> get _availableSemesters {
+    switch (_selectedYear) {
+      case 'First Year':
+        return ['Semester 1', 'Semester 2'];
+      case 'Second Year':
+        return ['Semester 3', 'Semester 4'];
+      case 'Third Year':
+        return ['Semester 5', 'Semester 6'];
+      case 'Fourth Year':
+        return ['Semester 7', 'Semester 8'];
+      default:
+        return ['Semester 1', 'Semester 2'];
+    }
+  }
 
   @override
   void initState() {
@@ -283,7 +313,15 @@ class _TimetableManagementScreenState extends State<TimetableManagementScreen> {
                     items: AppDepartment.allNames.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
                     onChanged: (v) {
                       if (v != null) {
-                        setState(() => _selectedDept = v);
+                        setState(() {
+                          _selectedDept = v;
+                          if (!_availableYears.contains(_selectedYear)) {
+                            _selectedYear = _availableYears.first;
+                          }
+                          if (!_availableSemesters.contains(_selectedSem)) {
+                            _selectedSem = _availableSemesters.first;
+                          }
+                        });
                         _loadAll();
                       }
                     },
@@ -296,10 +334,15 @@ class _TimetableManagementScreenState extends State<TimetableManagementScreen> {
                     value: _selectedYear,
                     isExpanded: true,
                     style: const TextStyle(color: Colors.white, fontSize: 13),
-                    items: AcademicYear.allNames.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+                    items: _availableYears.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
                     onChanged: (v) {
                       if (v != null) {
-                        setState(() => _selectedYear = v);
+                        setState(() {
+                          _selectedYear = v;
+                          if (!_availableSemesters.contains(_selectedSem)) {
+                            _selectedSem = _availableSemesters.first;
+                          }
+                        });
                         _loadAll();
                       }
                     },
@@ -312,7 +355,7 @@ class _TimetableManagementScreenState extends State<TimetableManagementScreen> {
                     value: _selectedSem,
                     isExpanded: true,
                     style: const TextStyle(color: Colors.white, fontSize: 13),
-                    items: ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4']
+                    items: _availableSemesters
                         .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                         .toList(),
                     onChanged: (v) {

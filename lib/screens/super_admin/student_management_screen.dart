@@ -209,6 +209,16 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             batch: computedBatch,
                             admissionDate: selectedJoinDate,
                             status: selectedStatus,
+                            programmeCode: student.programmeCode ?? (selectedDept ?? student.course).replaceAll(' ', ''),
+                            studyMode: student.studyMode,
+                            currentSemesterNumber: student.currentSemesterNumber,
+                            currentYearNumber: student.currentYearNumber,
+                            academicStatus: student.academicStatus,
+                            trainingPlacementId: student.trainingPlacementId,
+                            isTrainingEligible: student.isTrainingEligible,
+                            isTrainingCompleted: student.isTrainingCompleted,
+                            isProgrammeCompleted: student.isProgrammeCompleted,
+                            failedSubjectCodes: student.failedSubjectCodes,
                           );
 
                           setDialogState(() => isSaving = true);
