@@ -214,17 +214,20 @@ class TrainingService {
       if (studentDoc.exists && studentDoc.data() != null) {
         final student = Student.fromMap(studentDoc.id, studentDoc.data() as Map<String, dynamic>);
 
-        // Check if student has passed all academic semesters without repeats
+        // Check if student has passed all required academic semesters without pending repeats
+        final int requiredSemesters = student.displayProgrammeCode == 'HNDA' ? 8 : 4;
         final bool isAcademicComplete = (student.failedSubjectCodes.isEmpty) &&
-            ((student.currentSemesterNumber ?? 4) >= 4);
+            ((student.currentSemesterNumber ?? requiredSemesters) >= requiredSemesters);
 
         final String newAcademicStatus = isAcademicComplete ? 'Programme Completed' : 'Training Completed';
 
         await _studentsCol.doc(studentId).update({
           'isTrainingCompleted': true,
+          'trainingPlacementId': placementId,
           'academicStatus': newAcademicStatus,
           'isProgrammeCompleted': isAcademicComplete,
           if (isAcademicComplete) 'status': 'Graduated',
+          if (isAcademicComplete) 'programmeCompletionStatus': 'Programme Completed',
         });
       }
     } catch (e) {

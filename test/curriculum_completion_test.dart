@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sliate_sms/models/curriculum_subject_model.dart';
 import 'package:sliate_sms/models/student_subject_record_model.dart';
 import 'package:sliate_sms/models/student_model.dart';
 import 'package:sliate_sms/services/curriculum_service.dart';

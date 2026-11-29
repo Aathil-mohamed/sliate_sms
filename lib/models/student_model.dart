@@ -149,16 +149,40 @@ class Student {
     }
   }
 
-  /// Official Academic Status with intelligent fallback for older records
-  String get displayAcademicStatus {
-    if (academicStatus != null && academicStatus!.isNotEmpty) {
-      return academicStatus!;
+  /// Elapsed full months since joining (based on admissionDate or registeredAt)
+  int get elapsedMonthsFromJoining {
+    final date = admissionDate ?? registeredAt;
+    final now = DateTime.now();
+    int months = (now.year - date.year) * 12 + (now.month - date.month);
+    if (now.day < date.day) {
+      months--;
     }
+    return months < 0 ? 0 : months;
+  }
+
+  /// Total academic semesters required before industrial training (8 for HNDA, 4 for HNDIT/HNDE)
+  int get totalAcademicSemesters => displayProgrammeCode == 'HNDA' ? 8 : 4;
+
+  /// Total academic years required before industrial training (4 for HNDA, 2 for HNDIT/HNDE)
+  int get totalAcademicYears => displayProgrammeCode == 'HNDA' ? 4 : 2;
+
+  /// Total academic coursework duration in months (24 months for HNDIT/HNDE, 48 months for HNDA)
+  int get totalAcademicMonths => totalAcademicSemesters * 6;
+
+  /// Whether the student has completed their academic coursework duration
+  bool get isAcademicPeriodPassed {
+    if (isProgrammeCompleted || isTrainingCompleted || isTrainingEligible) return true;
+    if (currentSemesterNumber != null && currentSemesterNumber! >= totalAcademicSemesters) return true;
+    return elapsedMonthsFromJoining >= totalAcademicMonths;
+  }
+
+  /// Official Academic Status with complete priority resolution
+  String get displayAcademicStatus {
     if (isProgrammeCompleted || status == 'Graduated') {
       return 'Programme Completed';
     }
     if (isTrainingCompleted) {
-      return 'Training Completed';
+      return failedSubjectCodes.isEmpty ? 'Programme Completed' : 'Training Completed (Repeats Pending)';
     }
     if (trainingPlacementId != null && trainingPlacementId!.isNotEmpty) {
       return 'Training in Progress';
@@ -172,6 +196,17 @@ class Student {
     if (!isActive || status == 'Inactive') {
       return 'Withdrawn';
     }
+
+    if (academicStatus != null && academicStatus!.isNotEmpty && academicStatus != 'Registered') {
+      return academicStatus!;
+    }
+
+    // Dynamic timeline status based on elapsed time when not explicitly enrolled in an earlier semester:
+    if ((currentSemesterNumber == null && elapsedMonthsFromJoining >= totalAcademicMonths) ||
+        (currentSemesterNumber != null && currentSemesterNumber! >= totalAcademicSemesters)) {
+      return 'Training Eligible';
+    }
+
     return 'Semester in Progress';
   }
 
@@ -187,8 +222,21 @@ class Student {
     return '${date.year}';
   }
 
-  /// Dynamic calculation of Academic Year based on current semester or progression
+  /// Dynamic calculation of Academic Year based on current progression, programme and join date
   String get displayAcademicYear {
+    if (isProgrammeCompleted || status == 'Graduated') {
+      return 'Graduated';
+    }
+    if (isTrainingCompleted) {
+      return failedSubjectCodes.isEmpty ? 'Graduated' : 'Training Completed';
+    }
+    if (trainingPlacementId != null && trainingPlacementId!.isNotEmpty) {
+      return 'Industrial Training';
+    }
+    if (isTrainingEligible) {
+      return 'Industrial Training';
+    }
+
     if (currentYearNumber != null) {
       switch (currentYearNumber) {
         case 1:
@@ -204,41 +252,65 @@ class Student {
       }
     }
 
-    final semNum = currentSemesterNumber;
-    if (semNum != null) {
-      if (semNum <= 2) return 'First Year';
-      if (semNum <= 4) return 'Second Year';
-      if (semNum <= 6) return 'Third Year';
-      return 'Fourth Year';
+    if (currentSemesterNumber != null) {
+      final s = currentSemesterNumber!;
+      if (s <= 2) return 'First Year';
+      if (s <= 4) return 'Second Year';
+      if (s <= 6) return 'Third Year';
+      if (s <= 8) return 'Fourth Year';
+      return 'Industrial Training';
     }
 
-    final sem = displaySemester;
-    if (sem == 'Semester 1' || sem == 'Semester 2') {
-      return 'First Year';
-    } else {
-      return 'Second Year';
+    // Time-based calculation from join date
+    final months = elapsedMonthsFromJoining;
+    if (months < 12) return 'First Year';
+    if (months < 24) return 'Second Year';
+    if (displayProgrammeCode == 'HNDA') {
+      if (months < 36) return 'Third Year';
+      if (months < 48) return 'Fourth Year';
+      return 'Industrial Training';
     }
+    return 'Industrial Training';
   }
 
   /// Dynamic calculation of current Semester
   String get displaySemester {
+    if (isProgrammeCompleted || status == 'Graduated') {
+      return 'Completed';
+    }
+    if (isTrainingCompleted) {
+      return failedSubjectCodes.isEmpty ? 'Completed' : 'Training Done (Repeats Pending)';
+    }
+    if (trainingPlacementId != null && trainingPlacementId!.isNotEmpty) {
+      return 'Training in Progress';
+    }
+    if (isTrainingEligible) {
+      return 'Training Period (6 Months)';
+    }
+
     if (currentSemesterNumber != null) {
+      if (currentSemesterNumber! > totalAcademicSemesters) {
+        return 'Training Period (6 Months)';
+      }
       return 'Semester $currentSemesterNumber';
     }
 
-    final date = admissionDate ?? registeredAt;
-    final differenceInDays = DateTime.now().difference(date).inDays;
-    final approximateMonths = differenceInDays / 30.4375; // average days in a month
+    // Time-based calculation from join date
+    final months = elapsedMonthsFromJoining;
+    if (months < 6) return 'Semester 1';
+    if (months < 12) return 'Semester 2';
+    if (months < 18) return 'Semester 3';
+    if (months < 24) return 'Semester 4';
 
-    if (approximateMonths < 6) {
-      return 'Semester 1';
-    } else if (approximateMonths < 12) {
-      return 'Semester 2';
-    } else if (approximateMonths < 18) {
-      return 'Semester 3';
-    } else {
-      return 'Semester 4';
+    if (displayProgrammeCode == 'HNDA') {
+      if (months < 30) return 'Semester 5';
+      if (months < 36) return 'Semester 6';
+      if (months < 42) return 'Semester 7';
+      if (months < 48) return 'Semester 8';
+      return 'Training Period (6 Months)';
     }
+
+    return 'Training Period (6 Months)';
   }
 
   /// Initials for avatar placeholder

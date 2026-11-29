@@ -317,9 +317,53 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
       }
 
       final computedBatch = _selectedJoinDate!.year.toString();
-      final differenceInDays = DateTime.now().difference(_selectedJoinDate!).inDays;
-      final approximateMonths = differenceInDays / 30.4375;
-      final computedSemester = approximateMonths < 12 ? 'First Year' : 'Second Year';
+      final progCode = (_selectedDept ?? 'HND IT').replaceAll(' ', '').toUpperCase();
+      final isHnda = progCode.contains('A') || progCode.contains('ACCOUNT');
+      
+      final now = DateTime.now();
+      int elapsedMonths = (now.year - _selectedJoinDate!.year) * 12 + (now.month - _selectedJoinDate!.month);
+      if (now.day < _selectedJoinDate!.day) elapsedMonths--;
+      if (elapsedMonths < 0) elapsedMonths = 0;
+
+      final int maxSemesters = isHnda ? 8 : 4;
+      final int maxAcademicMonths = maxSemesters * 6;
+
+      int initialSem;
+      int initialYear;
+      String initialAcadStatus = 'Semester in Progress';
+      bool isTrainEligible = false;
+
+      if (elapsedMonths >= maxAcademicMonths) {
+        initialSem = maxSemesters;
+        initialYear = isHnda ? 4 : 2;
+        initialAcadStatus = 'Training Eligible';
+        isTrainEligible = true;
+      } else {
+        initialSem = (elapsedMonths ~/ 6) + 1;
+        if (initialSem > maxSemesters) initialSem = maxSemesters;
+        initialYear = ((initialSem - 1) ~/ 2) + 1;
+      }
+
+      String computedAcademicYear;
+      switch (initialYear) {
+        case 1:
+          computedAcademicYear = 'First Year';
+          break;
+        case 2:
+          computedAcademicYear = 'Second Year';
+          break;
+        case 3:
+          computedAcademicYear = 'Third Year';
+          break;
+        case 4:
+          computedAcademicYear = 'Fourth Year';
+          break;
+        default:
+          computedAcademicYear = 'First Year';
+      }
+      if (isTrainEligible) {
+        computedAcademicYear = 'Industrial Training';
+      }
 
       Student student = Student(
         id: '',
@@ -339,16 +383,16 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
         parentName: _parentController.text.trim().isEmpty ? null : _parentController.text.trim(),
         emergencyContact: _emergencyController.text.trim().isEmpty ? null : _emergencyController.text.trim(),
         department: _selectedDept,
-        academicYear: computedSemester,
+        academicYear: computedAcademicYear,
         batch: computedBatch,
         admissionDate: _selectedJoinDate,
         status: _selectedStatus,
         programmeCode: (_selectedDept ?? 'HND IT').replaceAll(' ', ''),
         studyMode: _selectedStudyMode,
-        currentSemesterNumber: 1,
-        currentYearNumber: 1,
-        academicStatus: 'Semester in Progress',
-        isTrainingEligible: false,
+        currentSemesterNumber: initialSem,
+        currentYearNumber: initialYear,
+        academicStatus: initialAcadStatus,
+        isTrainingEligible: isTrainEligible,
         isTrainingCompleted: false,
         isProgrammeCompleted: false,
       );

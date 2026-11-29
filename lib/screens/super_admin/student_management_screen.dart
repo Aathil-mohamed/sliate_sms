@@ -183,9 +183,51 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
                           final computedBatch = selectedJoinDate.year.toString();
                           final effectiveDate = selectedJoinDate;
-                          final differenceInDays = DateTime.now().difference(effectiveDate).inDays;
-                          final approximateMonths = differenceInDays / 30.4375;
-                          final computedAcademicYear = approximateMonths < 12 ? 'First Year' : 'Second Year';
+                          final progCode = (selectedDept ?? student.displayProgrammeCode).replaceAll(' ', '').toUpperCase();
+                          final isHnda = progCode.contains('A') || progCode.contains('ACCOUNT');
+                          final maxAcademicSemesters = isHnda ? 8 : 4;
+                          final maxMonths = maxAcademicSemesters * 6;
+
+                          final now = DateTime.now();
+                          int elapsedMonths = (now.year - effectiveDate.year) * 12 + (now.month - effectiveDate.month);
+                          if (now.day < effectiveDate.day) elapsedMonths--;
+                          if (elapsedMonths < 0) elapsedMonths = 0;
+
+                          String computedAcademicYear;
+                          if (student.isProgrammeCompleted) {
+                            computedAcademicYear = 'Graduated';
+                          } else if (student.isTrainingCompleted || student.isTrainingEligible || elapsedMonths >= maxMonths) {
+                            computedAcademicYear = 'Industrial Training';
+                          } else if (student.currentYearNumber != null) {
+                            switch (student.currentYearNumber) {
+                              case 1:
+                                computedAcademicYear = 'First Year';
+                                break;
+                              case 2:
+                                computedAcademicYear = 'Second Year';
+                                break;
+                              case 3:
+                                computedAcademicYear = 'Third Year';
+                                break;
+                              case 4:
+                                computedAcademicYear = 'Fourth Year';
+                                break;
+                              default:
+                                computedAcademicYear = 'Year ${student.currentYearNumber}';
+                            }
+                          } else {
+                            if (elapsedMonths < 12) {
+                              computedAcademicYear = 'First Year';
+                            } else if (elapsedMonths < 24) {
+                              computedAcademicYear = 'Second Year';
+                            } else if (isHnda && elapsedMonths < 36) {
+                              computedAcademicYear = 'Third Year';
+                            } else if (isHnda && elapsedMonths < 48) {
+                              computedAcademicYear = 'Fourth Year';
+                            } else {
+                              computedAcademicYear = 'Industrial Training';
+                            }
+                          }
 
                           final updated = Student(
                             id: student.id,
@@ -219,6 +261,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             isTrainingCompleted: student.isTrainingCompleted,
                             isProgrammeCompleted: student.isProgrammeCompleted,
                             failedSubjectCodes: student.failedSubjectCodes,
+                            specialisation: student.specialisation,
+                            selectedElectiveCodes: student.selectedElectiveCodes,
+                            programmeCompletionStatus: student.programmeCompletionStatus,
+                            outstandingRequirements: student.outstandingRequirements,
                           );
 
                           setDialogState(() => isSaving = true);

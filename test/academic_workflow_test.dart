@@ -163,5 +163,99 @@ void main() {
 
       expect(s.displayAcademicStatus, 'Programme Completed');
     });
+
+    test('HNDIT 2-year academic and 6-month training timeline dynamically calculates correctly from join date', () {
+      final now = DateTime.now();
+
+      // Joined 3 months ago -> Year 1, Semester 1
+      final sSem1 = Student(
+        id: 's1',
+        name: 'Student 1',
+        regNumber: 'KAN/IT/2026/001',
+        course: 'HND IT',
+        faceImageBase64: '',
+        faceFeatures: [],
+        registeredAt: now,
+        admissionDate: DateTime(now.year, now.month - 3, 1),
+      );
+      expect(sSem1.displayAcademicYear, 'First Year');
+      expect(sSem1.displaySemester, 'Semester 1');
+
+      // Joined 15 months ago -> Year 2, Semester 3
+      final sSem3 = Student(
+        id: 's3',
+        name: 'Student 3',
+        regNumber: 'KAN/IT/2025/003',
+        course: 'HND IT',
+        faceImageBase64: '',
+        faceFeatures: [],
+        registeredAt: now,
+        admissionDate: DateTime(now.year - 1, now.month - 3, 1),
+      );
+      expect(sSem3.displayAcademicYear, 'Second Year');
+      expect(sSem3.displaySemester, 'Semester 3');
+
+      // Joined 26 months ago (2 years coursework finished, now in 6 months training period)
+      final sTraining = Student(
+        id: 'sTrain',
+        name: 'Student Training',
+        regNumber: 'KAN/IT/2024/005',
+        course: 'HND IT',
+        faceImageBase64: '',
+        faceFeatures: [],
+        registeredAt: now,
+        admissionDate: DateTime(now.year - 2, now.month - 2, 1),
+      );
+      expect(sTraining.displayAcademicYear, 'Industrial Training');
+      expect(sTraining.displaySemester, 'Training Period (6 Months)');
+      expect(sTraining.displayAcademicStatus, 'Training Eligible');
+    });
+
+    test('HNDA 4-year academic and 6-month training timeline dynamically calculates correctly from join date', () {
+      final now = DateTime.now();
+
+      // Joined 33 months ago (Year 3, Semester 6)
+      final sSem6 = Student(
+        id: 'sHnda6',
+        name: 'HNDA Student Sem 6',
+        regNumber: 'KAN/ACC/2024/006',
+        course: 'HND A',
+        faceImageBase64: '',
+        faceFeatures: [],
+        registeredAt: now,
+        admissionDate: DateTime(now.year - 2, now.month - 9, 1),
+      );
+      expect(sSem6.displayAcademicYear, 'Third Year');
+      expect(sSem6.displaySemester, 'Semester 6');
+
+      // Joined 45 months ago (Year 4, Semester 8)
+      final sSem8 = Student(
+        id: 'sHnda8',
+        name: 'HNDA Student Sem 8',
+        regNumber: 'KAN/ACC/2023/008',
+        course: 'HND A',
+        faceImageBase64: '',
+        faceFeatures: [],
+        registeredAt: now,
+        admissionDate: DateTime(now.year - 3, now.month - 9, 1),
+      );
+      expect(sSem8.displayAcademicYear, 'Fourth Year');
+      expect(sSem8.displaySemester, 'Semester 8');
+
+      // Joined 50 months ago (4 years coursework finished, now in 6-month accounting training)
+      final sHndaTraining = Student(
+        id: 'sHndaTrain',
+        name: 'HNDA Student Training',
+        regNumber: 'KAN/ACC/2022/050',
+        course: 'HND A',
+        faceImageBase64: '',
+        faceFeatures: [],
+        registeredAt: now,
+        admissionDate: DateTime(now.year - 4, now.month - 2, 1),
+      );
+      expect(sHndaTraining.displayAcademicYear, 'Industrial Training');
+      expect(sHndaTraining.displaySemester, 'Training Period (6 Months)');
+      expect(sHndaTraining.displayAcademicStatus, 'Training Eligible');
+    });
   });
 }

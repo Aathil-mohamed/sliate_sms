@@ -51,7 +51,11 @@ class _StudentResultsViewerState extends State<StudentResultsViewer> {
         : (widget.student.currentSemesterNumber ?? 4);
 
     final int maxSem = widget.student.displayProgrammeCode == 'HNDA' ? 8 : 4;
-    final int effectiveSem = (widget.student.isProgrammeCompleted)
+    final int effectiveSem = (widget.student.isProgrammeCompleted ||
+            widget.student.isTrainingCompleted ||
+            widget.student.isTrainingEligible ||
+            (widget.student.trainingPlacementId != null &&
+                widget.student.trainingPlacementId!.isNotEmpty))
         ? maxSem
         : currentSemNum.clamp(1, maxSem);
 

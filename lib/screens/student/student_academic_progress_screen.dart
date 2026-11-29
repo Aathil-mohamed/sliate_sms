@@ -233,22 +233,30 @@ class _StudentAcademicProgressScreenState
   // ── 3. Summary Stats Grid ─────────────────────────────────────────────────
 
   Widget _buildSummaryStatsGrid(CourseCompletionReport r) {
-    return Row(
-      children: [
-        Expanded(child: _buildStatTile('Required', '${r.totalRequiredSubjects}', Colors.blue)),
-        const SizedBox(width: 8),
-        Expanded(child: _buildStatTile('Passed', '${r.passedSubjectsCount}', Colors.green)),
-        const SizedBox(width: 8),
-        Expanded(child: _buildStatTile('Repeats', '${r.repeatSubjectsCount}', Colors.red)),
-        const SizedBox(width: 8),
-        Expanded(child: _buildStatTile('Remaining', '${r.remainingSubjectsCount}', Colors.orange)),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 360;
+        final spacing = isNarrow ? 4.0 : 8.0;
+        final paddingH = isNarrow ? 4.0 : 8.0;
+
+        return Row(
+          children: [
+            Expanded(child: _buildStatTile('Required', '${r.totalRequiredSubjects}', Colors.blue, paddingH)),
+            SizedBox(width: spacing),
+            Expanded(child: _buildStatTile('Passed', '${r.passedSubjectsCount}', Colors.green, paddingH)),
+            SizedBox(width: spacing),
+            Expanded(child: _buildStatTile('Repeats', '${r.repeatSubjectsCount}', Colors.red, paddingH)),
+            SizedBox(width: spacing),
+            Expanded(child: _buildStatTile('Remaining', '${r.remainingSubjectsCount}', Colors.orange, paddingH)),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildStatTile(String label, String value, Color color) {
+  Widget _buildStatTile(String label, String value, Color color, [double horizontalPadding = 8.0]) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      padding: EdgeInsets.symmetric(vertical: 10, horizontal: horizontalPadding),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -256,9 +264,15 @@ class _StudentAcademicProgressScreenState
       ),
       child: Column(
         children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: SlateTheme.textSecondary)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, style: const TextStyle(fontSize: 11, color: SlateTheme.textSecondary)),
+          ),
           const SizedBox(height: 4),
-          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
+          ),
         ],
       ),
     );
@@ -433,13 +447,15 @@ class _StudentAcademicProgressScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       sub.code,
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
-                    const SizedBox(width: 6),
                     if (sub.isElective)
                       _buildMiniBadge('Elective', Colors.orange)
                     else if (sub.specialisation != null)

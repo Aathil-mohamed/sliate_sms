@@ -531,7 +531,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                     _buildDetailRow(Icons.groups_outlined, 'Batch', s.displayBatch),
                     _buildDetailRow(Icons.history_edu, 'Academic Year', s.displayAcademicYear),
                     _buildDetailRow(Icons.class_outlined, 'Current Semester', s.displaySemester),
-                    _buildDetailRow(Icons.check_circle_outline, 'Academic Status', s.displayStatus),
+                    _buildDetailRow(Icons.check_circle_outline, 'Academic Status', s.displayAcademicStatus),
                   ],
                 ),
               ),

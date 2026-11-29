@@ -596,7 +596,20 @@ class _TrainingHubScreenState extends State<TrainingHubScreen>
                     );
 
                     Navigator.pop(ctx);
-                    await _trainingService.registerPlacement(placement);
+                    try {
+                      await _trainingService.registerPlacement(placement);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Training placement registered successfully!'), backgroundColor: Colors.green),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Error registering placement: $e'), backgroundColor: Colors.red),
+                        );
+                      }
+                    }
                     _loadData();
                   },
                   child: const Text('Register Placement'),
@@ -942,14 +955,27 @@ class _TrainingHubScreenState extends State<TrainingHubScreen>
               onPressed: () async {
                 final marks = double.tryParse(marksController.text.trim()) ?? 50.0;
                 Navigator.pop(ctx);
-                await _trainingService.completeTraining(
-                  placementId: placement.id,
-                  studentId: placement.studentId,
-                  finalMarks: marks,
-                  grade: grade,
-                  adminId: 'ADMIN_SIGN_OFF',
-                  remarks: remarksController.text.trim(),
-                );
+                try {
+                  await _trainingService.completeTraining(
+                    placementId: placement.id,
+                    studentId: placement.studentId,
+                    finalMarks: marks,
+                    grade: grade,
+                    adminId: 'ADMIN_SIGN_OFF',
+                    remarks: remarksController.text.trim(),
+                  );
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Industrial training verified and completed!'), backgroundColor: Colors.green),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error signing off training: $e'), backgroundColor: Colors.red),
+                    );
+                  }
+                }
                 _loadData();
               },
               child: const Text('Verify & Complete Training', style: TextStyle(color: Colors.white)),

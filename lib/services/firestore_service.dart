@@ -258,7 +258,10 @@ class FirestoreService {
       for (final s in students) {
         if (s.isProgrammeCompleted || s.status == 'Graduated') {
           depStat['graduated'] = depStat['graduated']! + 1;
-        } else if (s.displayAcademicStatus == 'Training in Progress' || s.displayAcademicStatus == 'Training Completed') {
+        } else if (s.displayAcademicYear == 'Industrial Training' ||
+                   s.displayAcademicStatus == 'Training in Progress' ||
+                   s.displayAcademicStatus == 'Training Completed' ||
+                   s.displayAcademicStatus == 'Training Eligible') {
           depStat['training'] = depStat['training']! + 1;
         } else if (s.displayAcademicStatus == 'Repeat Required') {
           depStat['repeatRequired'] = depStat['repeatRequired']! + 1;
