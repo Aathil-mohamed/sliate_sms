@@ -39,6 +39,7 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
   String _selectedGender = 'Male';
   String? _selectedDept;
   String _selectedStatus = 'Active';
+  String _selectedStudyMode = 'Full-Time';
 
   XFile? _selectedImage;
   Uint8List? _imageBytes; // Cached bytes — avoids re-read on every rebuild
@@ -342,6 +343,14 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
         batch: computedBatch,
         admissionDate: _selectedJoinDate,
         status: _selectedStatus,
+        programmeCode: (_selectedDept ?? 'HND IT').replaceAll(' ', ''),
+        studyMode: _selectedStudyMode,
+        currentSemesterNumber: 1,
+        currentYearNumber: 1,
+        academicStatus: 'Semester in Progress',
+        isTrainingEligible: false,
+        isTrainingCompleted: false,
+        isProgrammeCompleted: false,
       );
 
       await firestoreService.addStudent(student);
@@ -574,6 +583,17 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+
+              DropdownButtonFormField<String>(
+                initialValue: _selectedStudyMode,
+                decoration: const InputDecoration(labelText: 'Study Mode (Attendance Stream)'),
+                items: const [
+                  DropdownMenuItem(value: 'Full-Time', child: Text('Full-Time (Regular Weekday)')),
+                  DropdownMenuItem(value: 'Part-Time', child: Text('Part-Time (Weekend / Evening)')),
+                ],
+                onChanged: (val) => setState(() => _selectedStudyMode = val!),
               ),
 
               const SizedBox(height: 24),

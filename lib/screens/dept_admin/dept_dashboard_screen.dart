@@ -8,6 +8,7 @@ import '../face_scan_screen.dart';
 import '../student_list_screen.dart';
 import 'qr_scanner_screen.dart';
 import '../super_admin/timetable_management_screen.dart';
+import '../training/training_hub_screen.dart';
 import '../../core/ui/palette_switcher.dart';
 // ID card generation is Super Admin only — not imported here
 
@@ -129,13 +130,19 @@ class _DeptDashboardScreenState extends State<DeptDashboardScreen> with WidgetsB
               if (_isLoading)
                 const Center(child: CircularProgressIndicator())
               else
-                Row(
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
-                    Expanded(child: _buildStatCard('1st Year', '${_studentStats['1stYear']}', SlateTheme.success)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _buildStatCard('2nd Year', '${_studentStats['2ndYear']}', SlateTheme.accentDarkGold)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _buildStatCard('Total', '${_studentStats['total']}', SlateTheme.primaryDeepIndigo)),
+                    SizedBox(width: 105, child: _buildStatCard('1st Year', '${_studentStats['1stYear'] ?? 0}', SlateTheme.success)),
+                    SizedBox(width: 105, child: _buildStatCard('2nd Year', '${_studentStats['2ndYear'] ?? 0}', SlateTheme.accentDarkGold)),
+                    if (deptName == 'HND A') ...[
+                      SizedBox(width: 105, child: _buildStatCard('3rd Year', '${_studentStats['3rdYear'] ?? 0}', Colors.teal)),
+                      SizedBox(width: 105, child: _buildStatCard('4th Year', '${_studentStats['4thYear'] ?? 0}', Colors.indigo)),
+                    ],
+                    SizedBox(width: 105, child: _buildStatCard('Training', '${_studentStats['training'] ?? 0}', Colors.deepOrange)),
+                    SizedBox(width: 105, child: _buildStatCard('Graduated', '${_studentStats['graduated'] ?? 0}', Colors.green)),
+                    SizedBox(width: 105, child: _buildStatCard('Total', '${_studentStats['total'] ?? 0}', SlateTheme.primaryDeepIndigo)),
                   ],
                 ),
 
@@ -151,6 +158,9 @@ class _DeptDashboardScreenState extends State<DeptDashboardScreen> with WidgetsB
                 crossAxisSpacing: 12,
                 childAspectRatio: 1.4,
                 children: [
+                  _buildActionCard(Icons.business_center, 'Training Hub', Colors.deepOrange, () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => TrainingHubScreen(initialDepartment: deptName))).then((_) => _loadData());
+                  }),
                   _buildActionCard(Icons.person_add, 'Register Student', SlateTheme.primaryDeepIndigo, () {
                     Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterStudentScreen())).then((_) => _loadData());
                   }),

@@ -12,6 +12,7 @@ import 'analytics_screen.dart';
 import 'id_card_hub_screen.dart';
 import '../face_scan_screen.dart';
 import '../dept_admin/qr_scanner_screen.dart';
+import '../training/training_hub_screen.dart';
 import '../../core/ui/palette_switcher.dart';
 
 class SuperDashboardScreen extends StatefulWidget {
@@ -248,49 +249,19 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
                                 const SizedBox(height: 12),
                                 const Divider(height: 1),
                                 const SizedBox(height: 12),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                Wrap(
+                                  alignment: WrapAlignment.spaceAround,
+                                  spacing: 12,
+                                  runSpacing: 8,
                                   children: [
-                                    Column(
-                                      children: [
-                                        const Text(
-                                          '1st Year',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: SlateTheme.textSecondary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          '${stats['1stYear']}',
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: SlateTheme.success,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Column(
-                                      children: [
-                                        const Text(
-                                          '2nd Year',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: SlateTheme.textSecondary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          '${stats['2ndYear']}',
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: SlateTheme.accentDarkGold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                    _buildStatPill('1st Year', stats['1stYear'] ?? 0, SlateTheme.success),
+                                    _buildStatPill('2nd Year', stats['2ndYear'] ?? 0, SlateTheme.accentDarkGold),
+                                    if (dept == 'HND A') ...[
+                                      _buildStatPill('3rd Year', stats['3rdYear'] ?? 0, Colors.teal),
+                                      _buildStatPill('4th Year', stats['4thYear'] ?? 0, Colors.indigo),
+                                    ],
+                                    _buildStatPill('Training', stats['training'] ?? 0, Colors.deepOrange),
+                                    _buildStatPill('Graduated', stats['graduated'] ?? 0, Colors.green),
                                   ],
                                 ),
                               ],
@@ -319,6 +290,16 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
                       crossAxisSpacing: 12,
                       childAspectRatio: 1.4,
                       children: [
+                        _ActionCard(
+                          icon: Icons.business_center,
+                          label: 'Training Hub',
+                          color: const Color(0xFFE67E22),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const TrainingHubScreen()),
+                          ).then((_) => _loadData()),
+                        ),
                         _ActionCard(
                           icon: Icons.admin_panel_settings,
                           label: 'Manage Admins',
@@ -409,6 +390,16 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildStatPill(String label, int count, Color color) {
+    return Column(
+      children: [
+        Text(label, style: const TextStyle(fontSize: 11, color: SlateTheme.textSecondary)),
+        const SizedBox(height: 3),
+        Text('$count', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color)),
+      ],
     );
   }
 }

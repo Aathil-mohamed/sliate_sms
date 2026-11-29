@@ -12,6 +12,10 @@ import '../../services/id_card_generator.dart';
 import 'package:provider/provider.dart';
 import '../../services/firestore_service.dart';
 import '../../models/attendance_model.dart';
+import '../../services/academic_progression_service.dart';
+import '../../services/training_service.dart';
+import '../../models/training_placement_model.dart';
+import '../training/training_hub_screen.dart';
 
 class StudentProfileScreen extends StatefulWidget {
   final Student student;
@@ -470,6 +474,16 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                 );
               },
             ),
+            const SizedBox(height: 20),
+
+            // Academic Progression & Results Standing
+            _buildSectionHeader('Academic Progression & Standing'),
+            _buildAcademicProgressionCard(s),
+            const SizedBox(height: 20),
+
+            // Industrial Training Module
+            _buildSectionHeader('Industrial / In-Plant Training'),
+            _buildIndustrialTrainingCard(s),
             const SizedBox(height: 24),
 
             // Profile Sections
@@ -565,6 +579,270 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildAcademicProgressionCard(Student s) {
+    Color statusColor = Colors.blue;
+    if (s.displayAcademicStatus == 'Programme Completed' || s.displayAcademicStatus == 'Training Completed') {
+      statusColor = Colors.green;
+    } else if (s.displayAcademicStatus == 'Repeat Required') {
+      statusColor = Colors.red;
+    } else if (s.displayAcademicStatus == 'Training Eligible' || s.displayAcademicStatus == 'Training in Progress') {
+      statusColor = Colors.orange;
+    }
+
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Official Academic Status', style: TextStyle(fontSize: 13, color: SlateTheme.textSecondary)),
+                    const SizedBox(height: 4),
+                    Text(
+                      s.displayAcademicStatus,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: statusColor,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: statusColor),
+                  ),
+                  child: Text(
+                    '${s.displayProgrammeCode} • ${s.displayStudyMode}',
+                    style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+            if (s.failedSubjectCodes.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.red.shade300),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.warning, color: Colors.red, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Requires Repeat: ${s.failedSubjectCodes.join(", ")}',
+                        style: TextStyle(color: Colors.red.shade900, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.rule_folder_outlined, size: 18),
+                label: const Text('Evaluate Progression & Results'),
+                onPressed: () => _evaluateProgression(s),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _evaluateProgression(Student s) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final progService = AcademicProgressionService();
+      final eval = await progService.evaluateProgression(s);
+      await progService.applyEvaluationToStudent(eval);
+
+      if (!mounted) return;
+      Navigator.pop(context); // Close loading dialog
+
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Academic Standing: ${eval.recommendedStatus}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(eval.evaluationSummary, style: const TextStyle(fontSize: 14)),
+              const SizedBox(height: 12),
+              Text('Programme: ${eval.programmeConfig.title}', style: const TextStyle(fontSize: 13, color: Colors.grey)),
+              Text('Total Semesters: ${eval.programmeConfig.totalSemesters} (${eval.programmeConfig.totalAcademicYears} Years)', style: const TextStyle(fontSize: 13, color: Colors.grey)),
+              if (eval.hasFailedSubjects) ...[
+                const SizedBox(height: 10),
+                const Text('Unresolved Failed Subjects:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
+                ...eval.failedSubjects.map((f) => Text('• $f', style: const TextStyle(color: Colors.red, fontSize: 12))),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            if (eval.isEligibleForProgression)
+              ElevatedButton(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  await progService.promoteToNextSemester(s);
+                  if (mounted) {
+                    setState(() {});
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Successfully promoted to the next semester!')),
+                    );
+                  }
+                },
+                child: const Text('Promote to Next Semester'),
+              ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Evaluation error: $e')));
+    }
+  }
+
+  Widget _buildIndustrialTrainingCard(Student s) {
+    return FutureBuilder<TrainingPlacement?>(
+      future: TrainingService().getPlacementForStudent(s.id),
+      builder: (context, snapshot) {
+        final placement = snapshot.data;
+        final bool hasPlacement = placement != null;
+
+        return Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Industrial Training Status', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: SlateTheme.textPrimary)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: (s.isTrainingCompleted || placement?.status == 'Completed')
+                            ? Colors.green.shade100
+                            : (hasPlacement ? Colors.blue.shade100 : (s.isTrainingEligible ? Colors.amber.shade100 : Colors.grey.shade200)),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        (s.isTrainingCompleted || placement?.status == 'Completed')
+                            ? 'Completed'
+                            : (hasPlacement ? placement.status : (s.isTrainingEligible ? 'Eligible' : 'Prerequisites Pending')),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: (s.isTrainingCompleted || placement?.status == 'Completed')
+                              ? Colors.green.shade900
+                              : (hasPlacement ? Colors.blue.shade900 : (s.isTrainingEligible ? Colors.amber.shade900 : Colors.grey.shade700)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (hasPlacement) ...[
+                  Row(
+                    children: [
+                      const Icon(Icons.business, size: 18, color: SlateTheme.primaryDeepIndigo),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          placement.organisationName,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (placement.supervisorName.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text('Supervisor: ${placement.supervisorName} (${placement.supervisorPhone})',
+                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                  ],
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: placement.progressPercentage,
+                      minHeight: 8,
+                      backgroundColor: Colors.grey.shade200,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        placement.isCompleted ? Colors.green : SlateTheme.primaryDeepIndigo,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    placement.isCompleted
+                        ? '6 of 6 months completed'
+                        : '${placement.completedMonths.toStringAsFixed(1)} of ${placement.durationMonths} months',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+                  ),
+                ] else ...[
+                  Text(
+                    s.isTrainingEligible
+                        ? 'Student has completed academic semesters and is eligible for a 6-month placement.'
+                        : 'Requires completion of academic coursework before undertaking industrial training.',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: SlateTheme.primaryDeepIndigo,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.open_in_new, size: 16, color: Colors.white),
+                    label: const Text('Open Industrial Training Hub', style: TextStyle(color: Colors.white, fontSize: 12)),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => TrainingHubScreen(initialDepartment: s.displayDepartment),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

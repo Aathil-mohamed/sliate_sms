@@ -13,7 +13,7 @@ class Student {
   DateTime registeredAt;
   bool isActive;
 
-  // ── New personal info fields (nullable) ──────────────────────────────────
+  // ── Personal info fields (nullable) ──────────────────────────────────────
   String? nicNumber;
   DateTime? dateOfBirth;
   String? gender;
@@ -23,12 +23,31 @@ class Student {
   String? parentName;
   String? emergencyContact;
 
-  // ── New academic fields (nullable) ───────────────────────────────────────
+  // ── Academic progression & Programme fields ──────────────────────────────
   String? department; // 'HND IT', 'HND E', 'HND A'
-  String? academicYear; // 'First Year', 'Second Year'
-  String? batch;
+  String? academicYear; // 'First Year', 'Second Year', 'Third Year', 'Fourth Year'
+  String? batch; // e.g. '2024'
   DateTime? admissionDate;
-  String? status; // 'Active', 'Inactive', 'Graduated'
+  String? status; // Legacy status ('Active', 'Inactive', 'Graduated')
+
+  // ── Official SLIATE ATI Workflow Fields ──────────────────────────────────
+  String? programmeCode; // 'HNDIT', 'HNDE', 'HNDA'
+  String? studyMode; // 'Full-Time', 'Part-Time'
+  int? currentSemesterNumber; // 1 to 8
+  int? currentYearNumber; // 1 to 4
+
+  /// Official SLIATE Academic Status:
+  /// 'Registered', 'Active', 'Semester in Progress', 'Examination Pending',
+  /// 'Repeat Required', 'Academic Progression Pending', 'Training Eligible',
+  /// 'Training in Progress', 'Training Completed', 'Programme Completed',
+  /// 'Suspended', 'Withdrawn'
+  String? academicStatus;
+
+  String? trainingPlacementId;
+  bool isTrainingEligible;
+  bool isTrainingCompleted;
+  bool isProgrammeCompleted;
+  List<String> failedSubjectCodes;
 
   Student({
     required this.id,
@@ -39,7 +58,7 @@ class Student {
     required this.faceFeatures,
     required this.registeredAt,
     this.isActive = true,
-    // New optional fields
+    // Personal fields
     this.nicNumber,
     this.dateOfBirth,
     this.gender,
@@ -48,11 +67,23 @@ class Student {
     this.address,
     this.parentName,
     this.emergencyContact,
+    // Academic fields
     this.department,
     this.academicYear,
     this.batch,
     this.admissionDate,
     this.status,
+    // SLIATE Workflow fields
+    this.programmeCode,
+    this.studyMode = 'Full-Time',
+    this.currentSemesterNumber,
+    this.currentYearNumber,
+    this.academicStatus,
+    this.trainingPlacementId,
+    this.isTrainingEligible = false,
+    this.isTrainingCompleted = false,
+    this.isProgrammeCompleted = false,
+    this.failedSubjectCodes = const [],
   });
 
   // ── Computed properties ──────────────────────────────────────────────────
@@ -68,6 +99,22 @@ class Student {
     }
     return a;
   }
+
+  /// Normalized Programme Code (HNDIT, HNDE, HNDA)
+  String get displayProgrammeCode {
+    if (programmeCode != null && programmeCode!.trim().isNotEmpty) {
+      return programmeCode!.trim().toUpperCase();
+    }
+    final raw = department ?? course;
+    final clean = raw.toUpperCase().replaceAll(' ', '');
+    if (clean.contains('IT')) return 'HNDIT';
+    if (clean.contains('E')) return 'HNDE';
+    if (clean.contains('A')) return 'HNDA';
+    return clean;
+  }
+
+  /// Study Mode ('Full-Time' or 'Part-Time')
+  String get displayStudyMode => studyMode ?? 'Full-Time';
 
   /// Falls back to legacy 'course' field for old records.
   /// Also normalizes old compact values (HNDIT → HND IT, HNDE → HND E, HNDA → HND A)
@@ -86,6 +133,32 @@ class Student {
     }
   }
 
+  /// Official Academic Status with intelligent fallback for older records
+  String get displayAcademicStatus {
+    if (academicStatus != null && academicStatus!.isNotEmpty) {
+      return academicStatus!;
+    }
+    if (isProgrammeCompleted || status == 'Graduated') {
+      return 'Programme Completed';
+    }
+    if (isTrainingCompleted) {
+      return 'Training Completed';
+    }
+    if (trainingPlacementId != null && trainingPlacementId!.isNotEmpty) {
+      return 'Training in Progress';
+    }
+    if (isTrainingEligible) {
+      return 'Training Eligible';
+    }
+    if (failedSubjectCodes.isNotEmpty) {
+      return 'Repeat Required';
+    }
+    if (!isActive || status == 'Inactive') {
+      return 'Withdrawn';
+    }
+    return 'Semester in Progress';
+  }
+
   /// Falls back to isActive for old records
   String get displayStatus => status ?? (isActive ? 'Active' : 'Inactive');
 
@@ -98,8 +171,31 @@ class Student {
     return '${date.year}';
   }
 
-  /// Dynamic calculation of Academic Year based on calculated Semester
+  /// Dynamic calculation of Academic Year based on current semester or progression
   String get displayAcademicYear {
+    if (currentYearNumber != null) {
+      switch (currentYearNumber) {
+        case 1:
+          return 'First Year';
+        case 2:
+          return 'Second Year';
+        case 3:
+          return 'Third Year';
+        case 4:
+          return 'Fourth Year';
+        default:
+          return 'Year $currentYearNumber';
+      }
+    }
+
+    final semNum = currentSemesterNumber;
+    if (semNum != null) {
+      if (semNum <= 2) return 'First Year';
+      if (semNum <= 4) return 'Second Year';
+      if (semNum <= 6) return 'Third Year';
+      return 'Fourth Year';
+    }
+
     final sem = displaySemester;
     if (sem == 'Semester 1' || sem == 'Semester 2') {
       return 'First Year';
@@ -108,8 +204,12 @@ class Student {
     }
   }
 
-  /// Dynamic calculation of current Semester based on 6-month cycles from joining date (capped at 4 semesters)
+  /// Dynamic calculation of current Semester
   String get displaySemester {
+    if (currentSemesterNumber != null) {
+      return 'Semester $currentSemesterNumber';
+    }
+
     final date = admissionDate ?? registeredAt;
     final differenceInDays = DateTime.now().difference(date).inDays;
     final approximateMonths = differenceInDays / 30.4375; // average days in a month
@@ -145,7 +245,7 @@ class Student {
       'faceFeatures': faceFeatures,
       'registeredAt': registeredAt,
       'isActive': isActive,
-      // New fields — only write if set
+      // Personal fields
       if (nicNumber != null) 'nicNumber': nicNumber,
       if (dateOfBirth != null) 'dateOfBirth': dateOfBirth,
       if (gender != null) 'gender': gender,
@@ -154,11 +254,23 @@ class Student {
       if (address != null) 'address': address,
       if (parentName != null) 'parentName': parentName,
       if (emergencyContact != null) 'emergencyContact': emergencyContact,
+      // Academic fields
       if (department != null) 'department': department,
       if (academicYear != null) 'academicYear': academicYear,
       if (batch != null) 'batch': batch,
       if (admissionDate != null) 'admissionDate': admissionDate,
       if (status != null) 'status': status,
+      // SLIATE Workflow fields
+      if (programmeCode != null) 'programmeCode': programmeCode,
+      if (studyMode != null) 'studyMode': studyMode,
+      if (currentSemesterNumber != null) 'currentSemesterNumber': currentSemesterNumber,
+      if (currentYearNumber != null) 'currentYearNumber': currentYearNumber,
+      if (academicStatus != null) 'academicStatus': academicStatus,
+      if (trainingPlacementId != null) 'trainingPlacementId': trainingPlacementId,
+      'isTrainingEligible': isTrainingEligible,
+      'isTrainingCompleted': isTrainingCompleted,
+      'isProgrammeCompleted': isProgrammeCompleted,
+      'failedSubjectCodes': failedSubjectCodes,
     };
   }
 
@@ -173,6 +285,9 @@ class Student {
   factory Student.fromMap(String id, Map<String, dynamic> map) {
     final registeredAt = _parseDate(map['registeredAt']) ?? DateTime.now();
 
+    final failedList = map['failedSubjectCodes'] as List<dynamic>? ?? [];
+    final failedCodes = failedList.map((e) => e.toString()).toList();
+
     return Student(
       id: id,
       name: map['name'] ?? '',
@@ -185,7 +300,7 @@ class Student {
           [],
       registeredAt: registeredAt,
       isActive: map['isActive'] ?? true,
-      // New optional fields
+      // Personal fields
       nicNumber: map['nicNumber'],
       dateOfBirth: _parseDate(map['dateOfBirth']),
       gender: map['gender'],
@@ -194,11 +309,23 @@ class Student {
       address: map['address'],
       parentName: map['parentName'],
       emergencyContact: map['emergencyContact'],
+      // Academic fields
       department: map['department'],
       academicYear: map['academicYear'],
       batch: map['batch'],
       admissionDate: _parseDate(map['admissionDate']),
       status: map['status'],
+      // SLIATE Workflow fields
+      programmeCode: map['programmeCode'],
+      studyMode: map['studyMode'] ?? 'Full-Time',
+      currentSemesterNumber: (map['currentSemesterNumber'] as num?)?.toInt(),
+      currentYearNumber: (map['currentYearNumber'] as num?)?.toInt(),
+      academicStatus: map['academicStatus'],
+      trainingPlacementId: map['trainingPlacementId'],
+      isTrainingEligible: map['isTrainingEligible'] ?? false,
+      isTrainingCompleted: map['isTrainingCompleted'] ?? false,
+      isProgrammeCompleted: map['isProgrammeCompleted'] ?? false,
+      failedSubjectCodes: failedCodes,
     );
   }
 }

@@ -57,6 +57,16 @@ class FirestoreService {
         'batch': student.batch,
         'admissionDate': student.admissionDate != null ? Timestamp.fromDate(student.admissionDate!) : null,
         'status': student.status,
+        'programmeCode': student.programmeCode,
+        'studyMode': student.studyMode,
+        'currentSemesterNumber': student.currentSemesterNumber,
+        'currentYearNumber': student.currentYearNumber,
+        'academicStatus': student.academicStatus,
+        'trainingPlacementId': student.trainingPlacementId,
+        'isTrainingEligible': student.isTrainingEligible,
+        'isTrainingCompleted': student.isTrainingCompleted,
+        'isProgrammeCompleted': student.isProgrammeCompleted,
+        'failedSubjectCodes': student.failedSubjectCodes,
       });
     } catch (e) {
       throw Exception('Failed to update student details: $e');
@@ -230,11 +240,29 @@ class FirestoreService {
     for (int i = 0; i < depts.length; i++) {
       final dept = depts[i];
       final students = results[i];
-      final depStat = {'total': students.length, '1stYear': 0, '2ndYear': 0};
+      final depStat = {
+        'total': students.length,
+        '1stYear': 0,
+        '2ndYear': 0,
+        '3rdYear': 0,
+        '4thYear': 0,
+        'training': 0,
+        'graduated': 0,
+        'repeatRequired': 0,
+      };
       for (final s in students) {
-        // Use computed getter — handles students with/without stored academicYear
+        if (s.isProgrammeCompleted || s.status == 'Graduated') {
+          depStat['graduated'] = depStat['graduated']! + 1;
+        } else if (s.displayAcademicStatus == 'Training in Progress' || s.displayAcademicStatus == 'Training Completed') {
+          depStat['training'] = depStat['training']! + 1;
+        } else if (s.displayAcademicStatus == 'Repeat Required') {
+          depStat['repeatRequired'] = depStat['repeatRequired']! + 1;
+        }
+
         if (s.displayAcademicYear == 'First Year') depStat['1stYear'] = depStat['1stYear']! + 1;
         if (s.displayAcademicYear == 'Second Year') depStat['2ndYear'] = depStat['2ndYear']! + 1;
+        if (s.displayAcademicYear == 'Third Year') depStat['3rdYear'] = depStat['3rdYear']! + 1;
+        if (s.displayAcademicYear == 'Fourth Year') depStat['4thYear'] = depStat['4thYear']! + 1;
       }
       stats[dept] = depStat;
     }
