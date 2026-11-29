@@ -10,6 +10,7 @@ import '../../core/constants.dart';
 import '../../models/student_model.dart';
 import '../../models/subject_model.dart';
 import '../../models/exam_result_model.dart';
+import '../../services/academic_progression_service.dart';
 
 class ExamResultsScreen extends StatefulWidget {
   const ExamResultsScreen({super.key});
@@ -322,6 +323,24 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
       );
 
       await fs.saveStudentSemesterResult(semesterResult);
+
+      final progService = AcademicProgressionService();
+      for (final g in studentGrades[reg]!) {
+        await progService.recordSubjectResult(
+          studentId: student.id,
+          regNumber: reg,
+          subjectCode: g.subjectCode,
+          subjectName: g.subjectName,
+          semesterNumber: _parseSemesterNumber(_selectedSem),
+          marks: g.marks,
+          grade: g.grade,
+          resultStatus: g.status,
+          batch: _selectedBatch,
+        );
+      }
+      if (student.id.isNotEmpty) {
+        await progService.evaluateAndSyncStudentProgress(student);
+      }
     }
   }
 
@@ -502,7 +521,30 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
       );
 
       await fs.saveStudentSemesterResult(semesterResult);
+
+      final progService = AcademicProgressionService();
+      for (final g in studentGrades[reg]!) {
+        await progService.recordSubjectResult(
+          studentId: student.id,
+          regNumber: reg,
+          subjectCode: g.subjectCode,
+          subjectName: g.subjectName,
+          semesterNumber: _parseSemesterNumber(_selectedSem),
+          marks: g.marks,
+          grade: g.grade,
+          resultStatus: g.status,
+          batch: _selectedBatch,
+        );
+      }
+      if (student.id.isNotEmpty) {
+        await progService.evaluateAndSyncStudentProgress(student);
+      }
     }
+  }
+
+  int _parseSemesterNumber(String sem) {
+    final match = RegExp(r'(\d+)').firstMatch(sem);
+    return match != null ? int.parse(match.group(1)!) : 1;
   }
 
   // ── Manage Subjects Dialog ────────────────────────────────────────────────
@@ -758,6 +800,23 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                       // Capture fs before await to avoid context-across-async-gap
                       final fs = Provider.of<FirestoreService>(context, listen: false);
                       await fs.saveStudentSemesterResult(result);
+
+                      final progService = AcademicProgressionService();
+                      for (final g in grades) {
+                        await progService.recordSubjectResult(
+                          studentId: selectedStudent!.id,
+                          regNumber: selectedStudent!.regNumber,
+                          subjectCode: g.subjectCode,
+                          subjectName: g.subjectName,
+                          semesterNumber: _parseSemesterNumber(_selectedSem),
+                          marks: g.marks,
+                          grade: g.grade,
+                          resultStatus: g.status,
+                          batch: _selectedBatch,
+                        );
+                      }
+                      await progService.evaluateAndSyncStudentProgress(selectedStudent!);
+
                       if (ctx.mounted) Navigator.pop(ctx);
                       _loadAll();
                     },

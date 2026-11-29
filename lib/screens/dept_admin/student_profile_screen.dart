@@ -16,6 +16,7 @@ import '../../services/academic_progression_service.dart';
 import '../../services/training_service.dart';
 import '../../models/training_placement_model.dart';
 import '../training/training_hub_screen.dart';
+import '../student/student_academic_progress_screen.dart';
 
 class StudentProfileScreen extends StatefulWidget {
   final Student student;
@@ -656,6 +657,24 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
               ),
             ],
             const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SlateTheme.primaryDeepIndigo,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                icon: const Icon(Icons.school, size: 18, color: Colors.white),
+                label: const Text('View Full Academic Progress & Transcript', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => StudentAcademicProgressScreen(student: s)),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(

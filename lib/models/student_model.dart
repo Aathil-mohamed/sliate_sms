@@ -49,6 +49,18 @@ class Student {
   bool isProgrammeCompleted;
   List<String> failedSubjectCodes;
 
+  /// HNDE specialisation stream: 'English Language Teaching', 'Journalism', 'Translation', or null
+  String? specialisation;
+
+  /// HNDIT selected elective subject codes: e.g. ['HNDIT4212', 'HNDIT4252']
+  List<String> selectedElectiveCodes;
+
+  /// Programme completion standing: 'In Progress', 'Completion Pending', 'Programme Completed'
+  String? programmeCompletionStatus;
+
+  /// Detailed checklist of any outstanding curriculum subjects or training items
+  List<String> outstandingRequirements;
+
   Student({
     required this.id,
     required this.name,
@@ -84,6 +96,10 @@ class Student {
     this.isTrainingCompleted = false,
     this.isProgrammeCompleted = false,
     this.failedSubjectCodes = const [],
+    this.specialisation,
+    this.selectedElectiveCodes = const [],
+    this.programmeCompletionStatus,
+    this.outstandingRequirements = const [],
   });
 
   // ── Computed properties ──────────────────────────────────────────────────
@@ -271,6 +287,10 @@ class Student {
       'isTrainingCompleted': isTrainingCompleted,
       'isProgrammeCompleted': isProgrammeCompleted,
       'failedSubjectCodes': failedSubjectCodes,
+      if (specialisation != null) 'specialisation': specialisation,
+      'selectedElectiveCodes': selectedElectiveCodes,
+      if (programmeCompletionStatus != null) 'programmeCompletionStatus': programmeCompletionStatus,
+      'outstandingRequirements': outstandingRequirements,
     };
   }
 
@@ -326,6 +346,16 @@ class Student {
       isTrainingCompleted: map['isTrainingCompleted'] ?? false,
       isProgrammeCompleted: map['isProgrammeCompleted'] ?? false,
       failedSubjectCodes: failedCodes,
+      specialisation: map['specialisation'],
+      selectedElectiveCodes: (map['selectedElectiveCodes'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      programmeCompletionStatus: map['programmeCompletionStatus'],
+      outstandingRequirements: (map['outstandingRequirements'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
     );
   }
 }

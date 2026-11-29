@@ -67,6 +67,10 @@ class FirestoreService {
         'isTrainingCompleted': student.isTrainingCompleted,
         'isProgrammeCompleted': student.isProgrammeCompleted,
         'failedSubjectCodes': student.failedSubjectCodes,
+        'specialisation': student.specialisation,
+        'selectedElectiveCodes': student.selectedElectiveCodes,
+        'programmeCompletionStatus': student.programmeCompletionStatus,
+        'outstandingRequirements': student.outstandingRequirements,
       });
     } catch (e) {
       throw Exception('Failed to update student details: $e');
