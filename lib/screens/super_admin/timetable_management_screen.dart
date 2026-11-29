@@ -136,7 +136,7 @@ class _TimetableManagementScreenState extends State<TimetableManagementScreen> {
             return AlertDialog(
               title: Text(existing == null ? 'Add Schedule Slot' : 'Edit Schedule Slot'),
               content: SizedBox(
-                width: 400,
+                width: MediaQuery.of(context).size.width.clamp(280.0, 400.0),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

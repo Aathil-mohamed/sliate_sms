@@ -162,16 +162,16 @@ class Student {
     };
   }
 
+  static DateTime? _parseDate(dynamic val) {
+    if (val == null) return null;
+    if (val is Timestamp) return val.toDate();
+    if (val is DateTime) return val;
+    if (val is String && val.trim().isNotEmpty) return DateTime.tryParse(val.trim());
+    return null;
+  }
+
   factory Student.fromMap(String id, Map<String, dynamic> map) {
-    dynamic registeredAtValue = map['registeredAt'];
-    DateTime registeredAt;
-    if (registeredAtValue is Timestamp) {
-      registeredAt = registeredAtValue.toDate();
-    } else if (registeredAtValue is DateTime) {
-      registeredAt = registeredAtValue;
-    } else {
-      registeredAt = DateTime.now();
-    }
+    final registeredAt = _parseDate(map['registeredAt']) ?? DateTime.now();
 
     return Student(
       id: id,
@@ -187,9 +187,7 @@ class Student {
       isActive: map['isActive'] ?? true,
       // New optional fields
       nicNumber: map['nicNumber'],
-      dateOfBirth: map['dateOfBirth'] is Timestamp
-          ? (map['dateOfBirth'] as Timestamp).toDate()
-          : null,
+      dateOfBirth: _parseDate(map['dateOfBirth']),
       gender: map['gender'],
       phone: map['phone'],
       email: map['email'],
@@ -199,9 +197,7 @@ class Student {
       department: map['department'],
       academicYear: map['academicYear'],
       batch: map['batch'],
-      admissionDate: map['admissionDate'] is Timestamp
-          ? (map['admissionDate'] as Timestamp).toDate()
-          : null,
+      admissionDate: _parseDate(map['admissionDate']),
       status: map['status'],
     );
   }

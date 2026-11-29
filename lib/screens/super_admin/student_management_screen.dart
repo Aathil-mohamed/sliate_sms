@@ -52,9 +52,13 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   Text('Edit Student Info'),
                 ],
               ),
-              content: SizedBox(
-                width: 500,
-                child: SingleChildScrollView(
+              content: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.of(context).size.width * 0.9,
+                ),
+                child: SizedBox(
+                  width: 480,
+                  child: SingleChildScrollView(
                   child: Column(
                     children: [
                       TextField(
@@ -159,6 +163,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                     ],
                   ),
                 ),
+              ),
               ),
               actions: [
                 TextButton(

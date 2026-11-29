@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -23,6 +24,12 @@ class StudentProfileScreen extends StatefulWidget {
 
 class _StudentProfileScreenState extends State<StudentProfileScreen> {
   Future<void> _printStudentDetails() async {
+    pw.MemoryImage? logoImage;
+    try {
+      final logoBytes = await rootBundle.load('assets/images/sliate_logo.png');
+      logoImage = pw.MemoryImage(logoBytes.buffer.asUint8List());
+    } catch (_) {}
+
     final doc = pw.Document();
     final s = widget.student;
 
@@ -34,33 +41,52 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              // Header
+              // Header with official emblem
               pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
                 children: [
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text(
-                        'SLIATE STUDENT PROFILE',
-                        style: pw.TextStyle(
-                          fontSize: 22,
-                          fontWeight: pw.FontWeight.bold,
-                          color: PdfColor.fromHex('#2D2680'),
+                  if (logoImage != null) ...[
+                    pw.Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const pw.BoxDecoration(shape: pw.BoxShape.circle),
+                      child: pw.ClipOval(child: pw.Image(logoImage)),
+                    ),
+                    pw.SizedBox(width: 12),
+                  ],
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          'SLIATE STUDENT PROFILE',
+                          style: pw.TextStyle(
+                            fontSize: 18,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColor.fromHex('#1B1464'),
+                          ),
                         ),
-                      ),
-                      pw.Text(
-                        'Sri Lanka Institute of Advanced Technological Education',
-                        style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
-                      ),
-                    ],
+                        pw.Text(
+                          'Sri Lanka Institute of Advanced Technological Education',
+                          style: const pw.TextStyle(fontSize: 9.5, color: PdfColors.grey700),
+                        ),
+                      ],
+                    ),
                   ),
-                  pw.Text(
-                    s.displayDepartment,
-                    style: pw.TextStyle(
-                      fontSize: 14,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColor.fromHex('#D32F2F'),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: pw.BoxDecoration(
+                      color: PdfColor.fromHex('#F0F2F8'),
+                      borderRadius: pw.BorderRadius.circular(6),
+                      border: pw.Border.all(color: PdfColor.fromHex('#1B1464'), width: 0.8),
+                    ),
+                    child: pw.Text(
+                      s.displayDepartment,
+                      style: pw.TextStyle(
+                        fontSize: 11,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromHex('#1B1464'),
+                      ),
                     ),
                   ),
                 ],

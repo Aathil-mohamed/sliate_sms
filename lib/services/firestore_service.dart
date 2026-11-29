@@ -90,24 +90,27 @@ class FirestoreService {
   /// Get students filtered by department (supporting both legacy 'HNDIT' and new 'HND IT' formats)
   Future<List<Student>> getStudentsByDepartment(String department) async {
     try {
-      final query1 = await _firestore
-          .collection('students')
-          .where('isActive', isEqualTo: true)
-          .where('department', isEqualTo: department)
-          .get();
-
       final legacyDeptName = department.replaceAll(' ', '');
-      final query2 = await _firestore
-          .collection('students')
-          .where('isActive', isEqualTo: true)
-          .where('course', isEqualTo: legacyDeptName)
-          .get();
+
+      // Execute both queries concurrently for 2x faster loading
+      final results = await Future.wait([
+        _firestore
+            .collection('students')
+            .where('isActive', isEqualTo: true)
+            .where('department', isEqualTo: department)
+            .get(),
+        _firestore
+            .collection('students')
+            .where('isActive', isEqualTo: true)
+            .where('course', isEqualTo: legacyDeptName)
+            .get(),
+      ]);
 
       final Map<String, Student> studentsMap = {};
-      for (final doc in query1.docs) {
+      for (final doc in results[0].docs) {
         studentsMap[doc.id] = Student.fromMap(doc.id, doc.data());
       }
-      for (final doc in query2.docs) {
+      for (final doc in results[1].docs) {
         studentsMap[doc.id] = Student.fromMap(doc.id, doc.data());
       }
       return studentsMap.values.toList();

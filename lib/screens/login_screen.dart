@@ -157,6 +157,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           // Email Field
                           TextFormField(
                             controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
                             style: TextStyle(color: palette.textPrimary),
                             decoration: InputDecoration(
                               labelText: 'Email Address',
@@ -189,6 +191,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _login(),
                             style: TextStyle(color: palette.textPrimary),
                             decoration: InputDecoration(
                               labelText: 'Password',

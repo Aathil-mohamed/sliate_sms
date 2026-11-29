@@ -510,7 +510,7 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
             return AlertDialog(
               title: const Text('Manage Semester Subjects'),
               content: SizedBox(
-                width: 400,
+                width: MediaQuery.of(context).size.width.clamp(280.0, 400.0),
                 height: 350,
                 child: Column(
                   children: [
@@ -645,7 +645,7 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
             return AlertDialog(
               title: Text(existing == null ? 'Add Student Result' : 'Edit Student Result'),
               content: SizedBox(
-                width: 450,
+                width: MediaQuery.of(context).size.width.clamp(280.0, 450.0),
                 child: SingleChildScrollView(
                   child: Column(
                     children: [

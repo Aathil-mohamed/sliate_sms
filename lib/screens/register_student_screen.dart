@@ -284,6 +284,18 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
 
     try {
       final firestoreService = Provider.of<FirestoreService>(context, listen: false);
+
+      // QA Verification: Guard against duplicate registration numbers
+      final regNumber = _regNumberController.text.trim().toUpperCase();
+      final existingStudent = await firestoreService.getStudentByRegNumber(regNumber);
+      if (existingStudent != null) {
+        setState(() {
+          _errorMessage = 'Student with Registration No. "$regNumber" is already registered!';
+          _isLoading = false;
+        });
+        return;
+      }
+
       String faceImageBase64 = '';
       if (_selectedImage != null) {
         final bytes = await _selectedImage!.readAsBytes();

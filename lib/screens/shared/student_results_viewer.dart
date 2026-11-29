@@ -59,6 +59,9 @@ class _StudentResultsViewerState extends State<StudentResultsViewer> {
     if (_selectedSemesterIndex >= visibleSemesters.length) {
       _selectedSemesterIndex = visibleSemesters.length - 1;
     }
+    if (_selectedSemesterIndex < 0) {
+      _selectedSemesterIndex = 0;
+    }
 
     // Filter results matching the currently selected semester
     final currentSemName = visibleSemesters[_selectedSemesterIndex];
