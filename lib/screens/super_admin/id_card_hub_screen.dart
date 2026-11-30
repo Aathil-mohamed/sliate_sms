@@ -33,13 +33,28 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
     }
   }
 
-  static const List<String> _yearOptions = [
-    'All Years',
-    'First Year',
-    'Second Year',
-    'Third Year',
-    'Fourth Year',
-  ];
+  bool get _isHnda {
+    final clean = _selectedDept.toUpperCase().replaceAll(' ', '');
+    return clean.contains('HNDA') || clean.contains('ACCOUNT') || clean == 'HNDA';
+  }
+
+  List<String> get _yearOptions {
+    if (_isHnda) {
+      return const [
+        'All Years',
+        'First Year',
+        'Second Year',
+        'Third Year',
+        'Fourth Year',
+      ];
+    }
+    // HND IT and HND E are 2-year programmes
+    return const [
+      'All Years',
+      'First Year',
+      'Second Year',
+    ];
+  }
 
   List<Student> get _filteredStudents {
     if (_selectedYear == 'All Years') return _students;
@@ -148,6 +163,9 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
                           _selectedDept = val!;
                           _hasFetched = false;
                           _students = [];
+                          if (!_yearOptions.contains(_selectedYear)) {
+                            _selectedYear = 'All Years';
+                          }
                         }),
                       ),
                     ),
@@ -155,7 +173,7 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
                     Expanded(
                       child: _SelectCard(
                         label: 'Academic Year',
-                        value: _selectedYear,
+                        value: _yearOptions.contains(_selectedYear) ? _selectedYear : 'All Years',
                         items: _yearOptions,
                         icon: Icons.calendar_today,
                         onChanged: (val) => setState(() => _selectedYear = val!),

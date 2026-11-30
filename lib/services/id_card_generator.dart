@@ -409,7 +409,7 @@ class IdCardGenerator {
   // PUBLIC PRINTING API
   // ══════════════════════════════════════════════════════════════════════════
 
-  /// Print single student ID card with dynamic format detection (A4 sheet or direct CR80)
+  /// Print single student ID card at exact standard CR80 physical card dimensions (no A4 margins, ready for direct card printing)
   static Future<void> printIdCard(Student student) async {
     final frontTemplate = await _loadFrontTemplate();
     final backTemplate = await _loadBackTemplate();
@@ -423,31 +423,28 @@ class IdCardGenerator {
     }
 
     await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async {
+      onLayout: (PdfPageFormat _) async {
         final pdf = pw.Document();
-
-        // Standard paper (A4 / Letter):
-        if (format.width >= 100 * PdfPageFormat.mm) {
-          pdf.addPage(
-            pw.Page(
-              pageFormat: PdfPageFormat.a4,
-              build: (_) => buildA4PrintSheet(student, frontTemplate, backTemplate, photo),
-            ),
-          );
-        } else {
-          // Direct CR80 plastic card printer:
-          pdf.addPage(pw.Page(pageFormat: cr80Landscape, build: (_) => buildFrontCard(student, frontTemplate, photo)));
-          pdf.addPage(pw.Page(pageFormat: cr80Landscape, build: (_) => buildBackCard(student, backTemplate)));
-        }
-
+        pdf.addPage(
+          pw.Page(
+            pageFormat: cr80Landscape,
+            build: (_) => buildFrontCard(student, frontTemplate, photo),
+          ),
+        );
+        pdf.addPage(
+          pw.Page(
+            pageFormat: cr80Landscape,
+            build: (_) => buildBackCard(student, backTemplate),
+          ),
+        );
         return pdf.save();
       },
       name: 'SLIATE_ID_${student.regNumber.replaceAll('/', '_')}',
-      format: PdfPageFormat.a4,
+      format: cr80Landscape,
     );
   }
 
-  /// Print batch of student ID cards (each student on an official A4 sheet, or on card printer)
+  /// Print batch of student ID cards at exact CR80 physical card dimensions
   static Future<void> printBatchIdCards(List<Student> students) async {
     if (students.isEmpty) return;
 
@@ -455,9 +452,8 @@ class IdCardGenerator {
     final backTemplate = await _loadBackTemplate();
 
     await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async {
+      onLayout: (PdfPageFormat _) async {
         final pdf = pw.Document();
-        final isA4 = format.width >= 100 * PdfPageFormat.mm;
 
         for (final student in students) {
           pw.MemoryImage? photo;
@@ -468,23 +464,24 @@ class IdCardGenerator {
             } catch (_) {}
           }
 
-          if (isA4) {
-            pdf.addPage(
-              pw.Page(
-                pageFormat: PdfPageFormat.a4,
-                build: (_) => buildA4PrintSheet(student, frontTemplate, backTemplate, photo),
-              ),
-            );
-          } else {
-            pdf.addPage(pw.Page(pageFormat: cr80Landscape, build: (_) => buildFrontCard(student, frontTemplate, photo)));
-            pdf.addPage(pw.Page(pageFormat: cr80Landscape, build: (_) => buildBackCard(student, backTemplate)));
-          }
+          pdf.addPage(
+            pw.Page(
+              pageFormat: cr80Landscape,
+              build: (_) => buildFrontCard(student, frontTemplate, photo),
+            ),
+          );
+          pdf.addPage(
+            pw.Page(
+              pageFormat: cr80Landscape,
+              build: (_) => buildBackCard(student, backTemplate),
+            ),
+          );
         }
 
         return pdf.save();
       },
       name: 'SLIATE_ID_Batch_${students.length}_Students',
-      format: PdfPageFormat.a4,
+      format: cr80Landscape,
     );
   }
 }

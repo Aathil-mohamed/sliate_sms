@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import '../../services/firestore_service.dart';
+import '../../models/student_model.dart';
 import '../../core/theme.dart';
 
 class AnalyticsScreen extends StatefulWidget {
@@ -29,19 +30,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     try {
       final fs = Provider.of<FirestoreService>(context, listen: false);
       final results = await Future.wait([
-        fs.getStudentCountByDepartment(),
         fs.getAttendanceTrendLastDays(7),
         fs.getAllStudents(),
       ]);
-      _deptCounts = results[0] as Map<String, int>;
-      _trendData = results[1] as Map<String, int>;
+      _trendData = results[0] as Map<String, int>;
 
-      // Calculate status counts
-      final students = results[2] as dynamic;
+      final students = results[1] as List<Student>;
       _statusCounts = {};
+      _deptCounts = {'HND IT': 0, 'HND E': 0, 'HND A': 0};
+
       for (final s in students) {
         final status = s.displayStatus;
         _statusCounts[status] = (_statusCounts[status] ?? 0) + 1;
+
+        final dept = s.displayDepartment;
+        _deptCounts[dept] = (_deptCounts[dept] ?? 0) + 1;
       }
     } catch (_) {} finally {
       setState(() => _isLoading = false);

@@ -382,19 +382,33 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               const DropdownMenuItem(value: null, child: Text('All Departments', style: TextStyle(color: Colors.white))),
                               ...AppDepartment.allNames.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(color: Colors.white)))),
                             ],
-                            onChanged: (v) => setState(() => _selectedDept = v),
+                            onChanged: (v) => setState(() {
+                              _selectedDept = v;
+                              final clean = (v ?? '').toUpperCase().replaceAll(' ', '');
+                              final isHnda = clean.contains('HNDA') || clean.contains('A');
+                              if (!isHnda && v != null && (_selectedYear == 'Third Year' || _selectedYear == 'Fourth Year')) {
+                                _selectedYear = null;
+                              }
+                            }),
                           ),
                           const SizedBox(width: 16),
                           // Year Filter
-                          DropdownButton<String>(
+                          DropdownButton<String?>(
                             dropdownColor: SlateTheme.primaryDeepIndigo,
                             value: _selectedYear,
                             hint: const Text('All Years', style: TextStyle(color: Colors.white70, fontSize: 13)),
                             icon: const Icon(Icons.arrow_drop_down, color: Colors.white70),
-                            items: [
-                              const DropdownMenuItem(value: null, child: Text('All Years', style: TextStyle(color: Colors.white))),
-                              ...AcademicYear.allNames.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(color: Colors.white)))),
-                            ],
+                            items: () {
+                              final clean = (_selectedDept ?? '').toUpperCase().replaceAll(' ', '');
+                              final isHnda = clean.contains('HNDA') || clean.contains('A');
+                              final years = (_selectedDept == null || isHnda)
+                                  ? AcademicYear.allNames
+                                  : ['First Year', 'Second Year'];
+                              return <DropdownMenuItem<String?>>[
+                                const DropdownMenuItem<String?>(value: null, child: Text('All Years', style: TextStyle(color: Colors.white))),
+                                ...years.map((e) => DropdownMenuItem<String?>(value: e, child: Text(e, style: const TextStyle(color: Colors.white)))),
+                              ];
+                            }(),
                             onChanged: (v) => setState(() => _selectedYear = v),
                           ),
                           const SizedBox(width: 16),

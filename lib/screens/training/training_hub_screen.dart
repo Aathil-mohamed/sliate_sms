@@ -51,17 +51,37 @@ class _TrainingHubScreenState extends State<TrainingHubScreen>
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      final placements = _selectedDept == 'All'
-          ? await _trainingService.getAllPlacements()
-          : await _trainingService.getPlacementsByDepartment(_selectedDept);
+      final placementsFuture = _selectedDept == 'All'
+          ? _trainingService.getAllPlacements()
+          : _trainingService.getPlacementsByDepartment(_selectedDept);
 
-      final eligible = await _trainingService.getEligibleStudents(
+      final eligibleFuture = _trainingService.getEligibleStudents(
         department: _selectedDept == 'All' ? null : _selectedDept,
       );
 
-      final counts = await _trainingService.getTrainingPipelineCounts(
-        department: _selectedDept == 'All' ? null : _selectedDept,
-      );
+      final results = await Future.wait([placementsFuture, eligibleFuture]);
+      final placements = results[0] as List<TrainingPlacement>;
+      final eligible = results[1] as List<Student>;
+
+      int inProgress = 0;
+      int evaluationPending = 0;
+      int completed = 0;
+      for (final p in placements) {
+        if (p.status == 'Completed') {
+          completed++;
+        } else if (p.status == 'Evaluation Pending') {
+          evaluationPending++;
+        } else {
+          inProgress++;
+        }
+      }
+
+      final counts = {
+        'eligible': eligible.length,
+        'inProgress': inProgress,
+        'evaluationPending': evaluationPending,
+        'completed': completed,
+      };
 
       if (mounted) {
         setState(() {
@@ -86,7 +106,11 @@ class _TrainingHubScreenState extends State<TrainingHubScreen>
           controller: _tabController,
           isScrollable: true,
           labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
           indicatorColor: SlateTheme.accentGold,
+          indicatorWeight: 3.0,
+          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
           tabs: [
             Tab(text: 'Active Placements (${_counts['inProgress']})'),
             Tab(text: 'Eligible Students (${_counts['eligible']})'),

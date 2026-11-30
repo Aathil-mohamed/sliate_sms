@@ -356,15 +356,21 @@ class Student {
     return name.isNotEmpty ? name[0].toUpperCase() : '?';
   }
 
+  Uint8List? _cachedPhotoBytes;
+  bool _hasDecodedPhoto = false;
+
   /// Safely decoded image bytes with support for raw base64 and data URI prefixes.
-  /// Returns null on any decoding or format error rather than throwing an exception.
+  /// Memoized so base64 decoding runs only once per student instance instead of on every frame/rebuild.
   Uint8List? get photoBytes {
+    if (_hasDecodedPhoto) return _cachedPhotoBytes;
+    _hasDecodedPhoto = true;
     if (faceImageBase64.trim().isEmpty) return null;
     try {
       final clean = faceImageBase64.contains(',')
           ? faceImageBase64.split(',').last
           : faceImageBase64;
-      return base64Decode(clean.trim());
+      _cachedPhotoBytes = base64Decode(clean.trim());
+      return _cachedPhotoBytes;
     } catch (_) {
       return null;
     }
