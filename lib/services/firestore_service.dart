@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/student_model.dart';
 import '../models/admin_model.dart';
-import '../models/id_card_template_model.dart';
 import '../models/subject_model.dart';
 import '../models/exam_result_model.dart';
 import '../models/timetable_model.dart';
@@ -344,31 +343,6 @@ class FirestoreService {
 
   Future<void> deleteAdminProfile(String adminId) async {
     await _firestore.collection('admins').doc(adminId).delete();
-  }
-
-  // ══════════════════════════════════════════════════════════════════════════
-  // ID CARD TEMPLATES
-  // ══════════════════════════════════════════════════════════════════════════
-
-  Future<List<IdCardTemplate>> getIdCardTemplates() async {
-    try {
-      final snap = await _firestore.collection('idTemplates').get();
-      return snap.docs
-          .map((doc) => IdCardTemplate.fromMap(doc.id, doc.data()))
-          .toList();
-    } catch (e) {
-      return [];
-    }
-  }
-
-  Future<String> createIdCardTemplate(IdCardTemplate template) async {
-    final ref =
-        await _firestore.collection('idTemplates').add(template.toMap());
-    return ref.id;
-  }
-
-  Future<void> deleteIdCardTemplate(String templateId) async {
-    await _firestore.collection('idTemplates').doc(templateId).delete();
   }
 
   // ══════════════════════════════════════════════════════════════════════════
