@@ -281,7 +281,7 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
                       crossAxisCount: 2,
                       mainAxisSpacing: 12,
                       crossAxisSpacing: 12,
-                      childAspectRatio: 1.4,
+                      childAspectRatio: 1.28,
                       children: [
                         _ActionCard(
                           icon: Icons.business_center,

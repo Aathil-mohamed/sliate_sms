@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -442,26 +441,39 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                 padding: const EdgeInsets.all(12),
                                 child: Row(
                                   children: [
-                                    // Circular Image
-                                    if (s.faceImageBase64.isNotEmpty)
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Image.memory(
-                                          base64Decode(s.faceImageBase64.split(',').last),
-                                          width: 60,
-                                          height: 70,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      )
-                                    else
-                                      CircleAvatar(
-                                        radius: 30,
-                                        backgroundColor: SlateTheme.primaryLighter,
-                                        child: Text(
-                                          s.initials,
-                                          style: const TextStyle(fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo),
-                                        ),
-                                      ),
+                                    // Student Photo
+                                    Builder(
+                                      builder: (context) {
+                                        final bytes = s.photoBytes;
+                                        if (bytes != null) {
+                                          return ClipRRect(
+                                            borderRadius: BorderRadius.circular(12),
+                                            child: Image.memory(
+                                              bytes,
+                                              width: 60,
+                                              height: 70,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => CircleAvatar(
+                                                radius: 30,
+                                                backgroundColor: SlateTheme.primaryLighter,
+                                                child: Text(
+                                                  s.initials,
+                                                  style: const TextStyle(fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                        return CircleAvatar(
+                                          radius: 30,
+                                          backgroundColor: SlateTheme.primaryLighter,
+                                          child: Text(
+                                            s.initials,
+                                            style: const TextStyle(fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo),
+                                          ),
+                                        );
+                                      },
+                                    ),
                                     const SizedBox(width: 16),
                                     Expanded(
                                       child: Column(

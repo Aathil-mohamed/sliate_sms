@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Extended Student model — fully backward-compatible with existing Firestore data.
@@ -305,6 +307,20 @@ class Student {
       return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
     }
     return name.isNotEmpty ? name[0].toUpperCase() : '?';
+  }
+
+  /// Safely decoded image bytes with support for raw base64 and data URI prefixes.
+  /// Returns null on any decoding or format error rather than throwing an exception.
+  Uint8List? get photoBytes {
+    if (faceImageBase64.trim().isEmpty) return null;
+    try {
+      final clean = faceImageBase64.contains(',')
+          ? faceImageBase64.split(',').last
+          : faceImageBase64;
+      return base64Decode(clean.trim());
+    } catch (_) {
+      return null;
+    }
   }
 
   // ── Serialization ─────────────────────────────────────────────────────────

@@ -154,7 +154,7 @@ class _DeptDashboardScreenState extends State<DeptDashboardScreen> with WidgetsB
                 crossAxisCount: 2,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: 1.4,
+                childAspectRatio: 1.28,
                 children: [
                   _buildActionCard(Icons.business_center, 'Training Hub', Colors.deepOrange, () {
                     Navigator.push(context, MaterialPageRoute(builder: (_) => TrainingHubScreen(initialDepartment: deptName))).then((_) => _loadData());

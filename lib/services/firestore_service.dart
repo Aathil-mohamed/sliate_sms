@@ -106,17 +106,17 @@ class FirestoreService {
     try {
       final legacyDeptName = department.replaceAll(' ', '');
 
-      // Execute both queries concurrently for 2x faster loading
+      // Execute both queries concurrently with whereIn for 100% legacy/modern format coverage
       final results = await Future.wait([
         _firestore
             .collection('students')
             .where('isActive', isEqualTo: true)
-            .where('department', isEqualTo: department)
+            .where('department', whereIn: [department, legacyDeptName])
             .get(),
         _firestore
             .collection('students')
             .where('isActive', isEqualTo: true)
-            .where('course', isEqualTo: legacyDeptName)
+            .where('course', whereIn: [department, legacyDeptName])
             .get(),
       ]);
 

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/student_model.dart';
@@ -88,22 +87,20 @@ class _StudentListScreenState extends State<StudentListScreen> {
   }
 
   Widget _buildAvatar(Student student) {
-    if (student.faceImageBase64.isNotEmpty) {
-      try {
-        final bytes = base64Decode(student.faceImageBase64);
-        return CircleAvatar(
-          radius: 28,
-          backgroundImage: MemoryImage(bytes),
-        );
-      } catch (_) {}
+    final bytes = student.photoBytes;
+    if (bytes != null) {
+      return CircleAvatar(
+        radius: 28,
+        backgroundImage: MemoryImage(bytes),
+      );
     }
     return CircleAvatar(
       radius: 28,
       backgroundColor: SlateTheme.primaryLighter,
       child: Text(
-        student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
+        student.initials,
         style: const TextStyle(
-          fontSize: 22,
+          fontSize: 18,
           fontWeight: FontWeight.bold,
           color: SlateTheme.primaryDeepIndigo,
         ),

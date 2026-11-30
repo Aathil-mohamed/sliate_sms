@@ -362,7 +362,7 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
           computedAcademicYear = 'First Year';
       }
       if (isTrainEligible) {
-        computedAcademicYear = 'Industrial Training';
+        computedAcademicYear = isHnda ? 'Fourth Year' : 'Second Year';
       }
 
       Student student = Student(
@@ -556,6 +556,14 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                 controller: _emailController,
                 decoration: const InputDecoration(labelText: 'Email Address', prefixIcon: Icon(Icons.email)),
                 keyboardType: TextInputType.emailAddress,
+                validator: (val) {
+                  if (val != null && val.trim().isNotEmpty) {
+                    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(val.trim())) {
+                      return 'Please enter a valid email';
+                    }
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 12),
 

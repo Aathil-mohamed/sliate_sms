@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -35,8 +34,16 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
       logoImage = pw.MemoryImage(logoBytes.buffer.asUint8List());
     } catch (_) {}
 
-    final doc = pw.Document();
     final s = widget.student;
+    pw.MemoryImage? studentPhotoImage;
+    final photoData = s.photoBytes;
+    if (photoData != null) {
+      try {
+        studentPhotoImage = pw.MemoryImage(photoData);
+      } catch (_) {}
+    }
+
+    final doc = pw.Document();
 
     doc.addPage(
       pw.Page(
@@ -126,7 +133,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                     ),
                   ),
                   // If face image base64 is available, render it
-                  if (s.faceImageBase64.isNotEmpty)
+                  if (studentPhotoImage != null)
                     pw.Container(
                       width: 90,
                       height: 110,
@@ -134,9 +141,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                         border: pw.Border.all(color: PdfColors.grey400, width: 1),
                       ),
                       child: pw.Image(
-                        pw.MemoryImage(
-                          base64Decode(s.faceImageBase64.split(',').last),
-                        ),
+                        studentPhotoImage,
                         fit: pw.BoxFit.cover,
                       ),
                     ),
@@ -268,25 +273,38 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Photo or Initials
-                        if (s.faceImageBase64.isNotEmpty)
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.memory(
-                              base64Decode(s.faceImageBase64.split(',').last),
-                              width: 90,
-                              height: 110,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                        else
-                          CircleAvatar(
-                            radius: 40,
-                            backgroundColor: SlateTheme.primaryLighter,
-                            child: Text(
-                              s.initials,
-                              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo),
-                            ),
-                          ),
+                        Builder(
+                          builder: (context) {
+                            final bytes = s.photoBytes;
+                            if (bytes != null) {
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.memory(
+                                  bytes,
+                                  width: 90,
+                                  height: 110,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => CircleAvatar(
+                                    radius: 40,
+                                    backgroundColor: SlateTheme.primaryLighter,
+                                    child: Text(
+                                      s.initials,
+                                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                            return CircleAvatar(
+                              radius: 40,
+                              backgroundColor: SlateTheme.primaryLighter,
+                              child: Text(
+                                s.initials,
+                                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: SlateTheme.primaryDeepIndigo),
+                              ),
+                            );
+                          },
+                        ),
                         const SizedBox(width: 20),
                         // Basic Details
                         Expanded(

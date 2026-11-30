@@ -96,12 +96,20 @@ class AuthService extends ChangeNotifier {
       );
       return cred.user;
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'user-not-found') {
-        throw Exception('No user found with this email');
-      } else if (e.code == 'wrong-password') {
-        throw Exception('Wrong password');
+      if (e.code == 'user-not-found' ||
+          e.code == 'wrong-password' ||
+          e.code == 'invalid-credential') {
+        throw Exception('Invalid email or password. Please verify your credentials.');
+      } else if (e.code == 'invalid-email') {
+        throw Exception('Please enter a valid email address.');
+      } else if (e.code == 'user-disabled') {
+        throw Exception('This account has been disabled. Please contact Super Admin.');
+      } else if (e.code == 'network-request-failed') {
+        throw Exception('Network error. Please check your internet connection.');
+      } else if (e.code == 'too-many-requests') {
+        throw Exception('Too many failed attempts. Please wait a moment before trying again.');
       }
-      throw Exception(e.message);
+      throw Exception(e.message ?? 'Authentication failed.');
     }
   }
 

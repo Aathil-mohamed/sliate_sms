@@ -131,6 +131,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         controller: _emailController,
                         style: const TextStyle(color: SlateTheme.textPrimary),
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
                         decoration: InputDecoration(
                           labelText: 'Email',
                           labelStyle: const TextStyle(color: SlateTheme.textSecondary),
@@ -140,7 +142,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         validator: (value) {
-                          if (value == null || value.trim().isEmpty) return 'Enter email';
+                          if (value == null || value.trim().isEmpty) return 'Enter your email address';
+                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value.trim())) {
+                            return 'Enter a valid email address';
+                          }
                           return null;
                         },
                       ),
@@ -149,6 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         controller: _passwordController,
                         obscureText: _obscurePassword,
                         style: const TextStyle(color: SlateTheme.textPrimary),
+                        autofillHints: const [AutofillHints.password],
                         decoration: InputDecoration(
                           labelText: 'Password',
                           labelStyle: const TextStyle(color: SlateTheme.textSecondary),
@@ -162,7 +168,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         validator: (value) {
-                          if (value == null || value.isEmpty) return 'Enter password';
+                          if (value == null || value.isEmpty) return 'Enter your password';
+                          if (value.length < 6) return 'Password must be at least 6 characters';
                           return null;
                         },
                       ),

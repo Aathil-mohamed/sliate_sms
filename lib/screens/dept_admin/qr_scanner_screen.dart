@@ -54,9 +54,14 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               backgroundColor: Colors.red,
+              duration: const Duration(seconds: 2),
             ),
           );
-          Navigator.pop(context);
+          await Future.delayed(const Duration(seconds: 2));
+          if (mounted) {
+            setState(() => _processed = false);
+            _controller.start();
+          }
           return;
         }
 
@@ -152,9 +157,17 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Student not found in database!'), backgroundColor: Colors.red),
+          const SnackBar(
+            content: Text('Student not found in database!'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 2),
+          ),
         );
-        Navigator.pop(context);
+        await Future.delayed(const Duration(seconds: 2));
+        if (mounted) {
+          setState(() => _processed = false);
+          _controller.start();
+        }
       }
     } else {
       setState(() {
@@ -165,9 +178,14 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         const SnackBar(
           content: Text('Access Denied: Only system-generated SLIATE QR codes are accepted.'),
           backgroundColor: Colors.red,
+          duration: Duration(seconds: 2),
         ),
       );
-      Navigator.pop(context);
+      await Future.delayed(const Duration(seconds: 2));
+      if (mounted) {
+        setState(() => _processed = false);
+        _controller.start();
+      }
     }
   }
 

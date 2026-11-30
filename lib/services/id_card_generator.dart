@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -496,10 +495,10 @@ class IdCardGenerator {
   static Future<void> printIdCard(Student student) async {
     final logo = await _loadLogo();
     pw.MemoryImage? photo;
-    if (student.faceImageBase64.isNotEmpty) {
+    final photoData = student.photoBytes;
+    if (photoData != null) {
       try {
-        photo = pw.MemoryImage(
-            base64Decode(student.faceImageBase64.split(',').last));
+        photo = pw.MemoryImage(photoData);
       } catch (_) {}
     }
 
@@ -523,10 +522,10 @@ class IdCardGenerator {
 
     for (final student in students) {
       pw.MemoryImage? photo;
-      if (student.faceImageBase64.isNotEmpty) {
+      final photoData = student.photoBytes;
+      if (photoData != null) {
         try {
-          photo = pw.MemoryImage(
-              base64Decode(student.faceImageBase64.split(',').last));
+          photo = pw.MemoryImage(photoData);
         } catch (_) {}
       }
       pdf.addPage(

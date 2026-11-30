@@ -235,7 +235,10 @@ class _TimetableManagementScreenState extends State<TimetableManagementScreen> {
                 if (_subjects.isNotEmpty)
                   ElevatedButton(
                     onPressed: () async {
-                      final subj = _subjects.firstWhere((s) => s.code == selectedSubjCode);
+                      final subj = _subjects.firstWhere(
+                        (s) => s.code == selectedSubjCode,
+                        orElse: () => _subjects.first,
+                      );
                       final slot = TimetableSlot(
                         day: day,
                         time: time,
