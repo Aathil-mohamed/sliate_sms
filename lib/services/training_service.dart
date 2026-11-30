@@ -101,16 +101,22 @@ class TrainingService {
   /// Retrieves all students eligible for training who do not yet have an active placement.
   Future<List<Student>> getEligibleStudents({String? department}) async {
     try {
-      Query query = _studentsCol.where('isActive', isEqualTo: true);
-      if (department != null && department.isNotEmpty && department != 'All') {
-        query = query.where('department', isEqualTo: department);
-      }
-      final snap = await query.get();
-      final students = snap.docs
+      final snap = await _studentsCol.where('isActive', isEqualTo: true).get();
+      final allStudents = snap.docs
           .map((doc) => Student.fromMap(doc.id, doc.data() as Map<String, dynamic>))
-          .where((s) => s.isTrainingEligible && (s.trainingPlacementId == null || s.trainingPlacementId!.isEmpty))
           .toList();
-      return students;
+
+      return allStudents.where((s) {
+        if (department != null && department.isNotEmpty && department != 'All') {
+          if (s.displayDepartment != department) return false;
+        }
+        final hasNoPlacement = (s.trainingPlacementId == null || s.trainingPlacementId!.isEmpty);
+        final isEligible = s.isTrainingEligible ||
+            s.displayAcademicStatus == 'Training Eligible' ||
+            s.displayAcademicStatus == 'Training in Progress' ||
+            s.isAcademicPeriodPassed;
+        return isEligible && hasNoPlacement && !s.isTrainingCompleted && !s.isProgrammeCompleted;
+      }).toList();
     } catch (e) {
       return [];
     }

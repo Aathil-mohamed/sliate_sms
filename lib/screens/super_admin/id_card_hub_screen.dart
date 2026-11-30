@@ -33,15 +33,17 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
     }
   }
 
-  static const List<String> _yearOptions = ['All Years', 'First Year', 'Second Year'];
-
-  List<Student> get _firstYear => _students.where((s) => s.displayAcademicYear == 'First Year').toList();
-  List<Student> get _secondYear => _students.where((s) => s.displayAcademicYear == 'Second Year').toList();
+  static const List<String> _yearOptions = [
+    'All Years',
+    'First Year',
+    'Second Year',
+    'Third Year',
+    'Fourth Year',
+  ];
 
   List<Student> get _filteredStudents {
-    if (_selectedYear == 'First Year') return _firstYear;
-    if (_selectedYear == 'Second Year') return _secondYear;
-    return _students;
+    if (_selectedYear == 'All Years') return _students;
+    return _students.where((s) => s.displayAcademicYear == _selectedYear).toList();
   }
 
   Future<void> _fetchStudents() async {
@@ -214,8 +216,10 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
     // Group students by year
     final groups = <String, List<Student>>{};
     if (_selectedYear == 'All Years') {
-      if (_firstYear.isNotEmpty) groups['First Year'] = _firstYear;
-      if (_secondYear.isNotEmpty) groups['Second Year'] = _secondYear;
+      for (final s in _filteredStudents) {
+        final year = s.displayAcademicYear;
+        groups.putIfAbsent(year, () => []).add(s);
+      }
     } else {
       groups[_selectedYear] = _filteredStudents;
     }

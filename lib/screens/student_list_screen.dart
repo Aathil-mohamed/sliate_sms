@@ -255,7 +255,9 @@ class _StudentListScreenState extends State<StudentListScreen> {
                                                 ? Colors.red
                                                 : (student.displayAcademicStatus == 'Programme Completed'
                                                     ? Colors.green
-                                                    : SlateTheme.primaryDeepIndigo))
+                                                    : (student.displayAcademicStatus.contains('Training')
+                                                        ? Colors.deepOrange
+                                                        : SlateTheme.primaryDeepIndigo)))
                                             .withValues(alpha: 0.1),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
@@ -268,7 +270,9 @@ class _StudentListScreenState extends State<StudentListScreen> {
                                               ? Colors.red
                                               : (student.displayAcademicStatus == 'Programme Completed'
                                                   ? Colors.green
-                                                  : SlateTheme.primaryDeepIndigo),
+                                                  : (student.displayAcademicStatus.contains('Training')
+                                                      ? Colors.deepOrange
+                                                      : SlateTheme.primaryDeepIndigo)),
                                         ),
                                       ),
                                     ),

@@ -224,19 +224,6 @@ class Student {
 
   /// Dynamic calculation of Academic Year based on current progression, programme and join date
   String get displayAcademicYear {
-    if (isProgrammeCompleted || status == 'Graduated') {
-      return 'Graduated';
-    }
-    if (isTrainingCompleted) {
-      return failedSubjectCodes.isEmpty ? 'Graduated' : 'Training Completed';
-    }
-    if (trainingPlacementId != null && trainingPlacementId!.isNotEmpty) {
-      return 'Industrial Training';
-    }
-    if (isTrainingEligible) {
-      return 'Industrial Training';
-    }
-
     if (currentYearNumber != null) {
       switch (currentYearNumber) {
         case 1:
@@ -258,19 +245,17 @@ class Student {
       if (s <= 4) return 'Second Year';
       if (s <= 6) return 'Third Year';
       if (s <= 8) return 'Fourth Year';
-      return 'Industrial Training';
     }
 
     // Time-based calculation from join date
     final months = elapsedMonthsFromJoining;
     if (months < 12) return 'First Year';
-    if (months < 24) return 'Second Year';
     if (displayProgrammeCode == 'HNDA') {
+      if (months < 24) return 'Second Year';
       if (months < 36) return 'Third Year';
-      if (months < 48) return 'Fourth Year';
-      return 'Industrial Training';
+      return 'Fourth Year';
     }
-    return 'Industrial Training';
+    return 'Second Year';
   }
 
   /// Dynamic calculation of current Semester

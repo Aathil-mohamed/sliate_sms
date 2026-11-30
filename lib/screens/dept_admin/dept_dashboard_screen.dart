@@ -9,7 +9,6 @@ import '../student_list_screen.dart';
 import 'qr_scanner_screen.dart';
 import '../super_admin/timetable_management_screen.dart';
 import '../training/training_hub_screen.dart';
-import '../../core/ui/palette_switcher.dart';
 // ID card generation is Super Admin only — not imported here
 
 class DeptDashboardScreen extends StatefulWidget {
@@ -77,7 +76,6 @@ class _DeptDashboardScreenState extends State<DeptDashboardScreen> with WidgetsB
       appBar: AppBar(
         title: Text('$deptName Dashboard'),
         actions: [
-          const PaletteSwitcherButton(),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loadData,

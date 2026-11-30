@@ -8,7 +8,7 @@ import 'services/firestore_service.dart';
 import 'services/face_recognition_service.dart';
 import 'firebase_options.dart';
 import 'core/constants.dart';
-import 'core/theme_manager.dart';
+import 'core/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,19 +62,14 @@ class MyApp extends StatelessWidget {
           providers: [
             // Services
             ChangeNotifierProvider.value(value: authService),
-            ChangeNotifierProvider(create: (_) => ThemeProvider()),
             Provider.value(value: firestoreService),
             Provider.value(value: faceRecognitionService),
           ],
-          child: Consumer<ThemeProvider>(
-            builder: (context, themeManager, _) {
-              return MaterialApp(
-                title: AppConstants.appName,
-                debugShowCheckedModeBanner: false,
-                theme: themeManager.themeData,
-                home: const AuthGate(),
-              );
-            },
+          child: MaterialApp(
+            title: AppConstants.appName,
+            debugShowCheckedModeBanner: false,
+            theme: SlateTheme.lightTheme,
+            home: const AuthGate(),
           ),
         );
       },

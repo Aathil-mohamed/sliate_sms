@@ -206,7 +206,7 @@ void main() {
         registeredAt: now,
         admissionDate: DateTime(now.year - 2, now.month - 2, 1),
       );
-      expect(sTraining.displayAcademicYear, 'Industrial Training');
+      expect(sTraining.displayAcademicYear, 'Second Year');
       expect(sTraining.displaySemester, 'Training Period (6 Months)');
       expect(sTraining.displayAcademicStatus, 'Training Eligible');
     });
@@ -253,7 +253,7 @@ void main() {
         registeredAt: now,
         admissionDate: DateTime(now.year - 4, now.month - 2, 1),
       );
-      expect(sHndaTraining.displayAcademicYear, 'Industrial Training');
+      expect(sHndaTraining.displayAcademicYear, 'Fourth Year');
       expect(sHndaTraining.displaySemester, 'Training Period (6 Months)');
       expect(sHndaTraining.displayAcademicStatus, 'Training Eligible');
     });

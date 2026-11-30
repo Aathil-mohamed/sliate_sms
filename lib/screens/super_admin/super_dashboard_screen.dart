@@ -13,7 +13,6 @@ import 'id_card_hub_screen.dart';
 import '../face_scan_screen.dart';
 import '../dept_admin/qr_scanner_screen.dart';
 import '../training/training_hub_screen.dart';
-import '../../core/ui/palette_switcher.dart';
 
 class SuperDashboardScreen extends StatefulWidget {
   const SuperDashboardScreen({super.key});
@@ -112,11 +111,7 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
                                   ),
                                 ],
                               ),
-                              Row(
-                                children: [
-                                  const PaletteSwitcherButton(),
-                                  const SizedBox(width: 4),
-                                  PopupMenuButton<String>(
+                              PopupMenuButton<String>(
                                 icon: const CircleAvatar(
                                   backgroundColor: SlateTheme.accentGold,
                                   child: Icon(Icons.admin_panel_settings,
@@ -146,8 +141,6 @@ class _SuperDashboardScreenState extends State<SuperDashboardScreen>
                                       Text('Logout'),
                                     ]),
                                   ),
-                                ],
-                              ),
                                 ],
                               ),
                             ],
@@ -422,46 +415,39 @@ class _ActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       elevation: 2,
-      shadowColor: color.withValues(alpha: 0.2),
+      shadowColor: SlateTheme.cardShadow,
+      color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: color.withValues(alpha: 0.15), width: 1.5),
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFE8E8F2), width: 1.2),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white,
-                color.withValues(alpha: 0.03),
-              ],
-            ),
-          ),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
+                  color: color.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 28, color: color),
+                child: Icon(icon, size: 26, color: color),
               ),
               const SizedBox(height: 10),
               Text(
                 label,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: color,
+                  color: SlateTheme.textPrimary,
                 ),
                 textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),

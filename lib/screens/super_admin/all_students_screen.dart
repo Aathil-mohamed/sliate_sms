@@ -274,7 +274,9 @@ class _StudentCard extends StatelessWidget {
                             ? Colors.red
                             : (student.displayAcademicStatus == 'Programme Completed'
                                 ? Colors.green
-                                : Colors.blue),
+                                : (student.displayAcademicStatus.contains('Training')
+                                    ? Colors.deepOrange
+                                    : Colors.blue)),
                       ),
                     ],
                   ),

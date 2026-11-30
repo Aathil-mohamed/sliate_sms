@@ -79,6 +79,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: SlateTheme.background,
       appBar: AppBar(
         title: const Text('Industrial Training Hub'),
         bottom: TabBar(
