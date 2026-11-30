@@ -196,7 +196,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                           if (student.isProgrammeCompleted) {
                             computedAcademicYear = 'Graduated';
                           } else if (student.isTrainingCompleted || student.isTrainingEligible || elapsedMonths >= maxMonths) {
-                            computedAcademicYear = 'Industrial Training';
+                            computedAcademicYear = isHnda ? 'Fourth Year' : 'Second Year';
                           } else if (student.currentYearNumber != null) {
                             switch (student.currentYearNumber) {
                               case 1:
@@ -224,7 +224,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             } else if (isHnda && elapsedMonths < 48) {
                               computedAcademicYear = 'Fourth Year';
                             } else {
-                              computedAcademicYear = 'Industrial Training';
+                              computedAcademicYear = isHnda ? 'Fourth Year' : 'Second Year';
                             }
                           }
 
@@ -426,9 +426,14 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                         itemBuilder: (context, idx) {
                           final s = filtered[idx];
                           return Card(
+                            color: Colors.white,
+                            surfaceTintColor: Colors.transparent,
                             margin: const EdgeInsets.only(bottom: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            elevation: 2,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              side: const BorderSide(color: SlateTheme.divider),
+                            ),
+                            elevation: 1.5,
                             child: InkWell(
                               borderRadius: BorderRadius.circular(16),
                               onTap: () {
@@ -493,17 +498,27 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                           const SizedBox(height: 6),
                                           Wrap(
                                             spacing: 6,
+                                            runSpacing: 4,
                                             children: [
                                               Chip(
                                                 padding: EdgeInsets.zero,
-                                                label: Text(s.displayDepartment, style: const TextStyle(fontSize: 10, color: SlateTheme.primaryDeepIndigo)),
+                                                label: Text(s.displayDepartment, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: SlateTheme.primaryDeepIndigo)),
                                                 backgroundColor: SlateTheme.primaryDeepIndigo.withValues(alpha: 0.08),
+                                                side: BorderSide(color: SlateTheme.primaryDeepIndigo.withValues(alpha: 0.2)),
                                               ),
                                               Chip(
                                                 padding: EdgeInsets.zero,
-                                                label: Text(s.displayAcademicYear, style: const TextStyle(fontSize: 10, color: SlateTheme.success)),
+                                                label: Text(s.displayAcademicYear, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: SlateTheme.success)),
                                                 backgroundColor: SlateTheme.success.withValues(alpha: 0.08),
+                                                side: BorderSide(color: SlateTheme.success.withValues(alpha: 0.2)),
                                               ),
+                                              if (s.isTrainingEligible || s.displayAcademicStatus.toLowerCase().contains('training'))
+                                                Chip(
+                                                  padding: EdgeInsets.zero,
+                                                  label: Text(s.displayAcademicStatus, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: SlateTheme.accentDarkGold)),
+                                                  backgroundColor: SlateTheme.accentLightGold,
+                                                  side: BorderSide(color: SlateTheme.accentDarkGold.withValues(alpha: 0.3)),
+                                                ),
                                             ],
                                           ),
                                         ],

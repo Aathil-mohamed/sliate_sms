@@ -151,9 +151,34 @@ class Student {
     }
   }
 
-  /// Elapsed full months since joining (based on admissionDate or registeredAt)
+  /// Effective date of admission, inferred from explicit admissionDate or parsed from batch/regNumber
+  DateTime get effectiveAdmissionDate {
+    if (admissionDate != null) return admissionDate!;
+    final rawBatch = batch ?? '';
+    final reg = regNumber;
+    if (rawBatch.contains('2023') || rawBatch.contains('2324') || reg.contains('/2324/') || reg.contains('/2023/')) {
+      return DateTime(2023, 1, 1);
+    }
+    if (rawBatch.contains('2024') || rawBatch.contains('2425') || reg.contains('/2425/') || reg.contains('/2024/')) {
+      return DateTime(2024, 1, 1);
+    }
+    if (rawBatch.contains('2022') || rawBatch.contains('2223') || reg.contains('/2223/') || reg.contains('/2022/')) {
+      return DateTime(2022, 1, 1);
+    }
+    if (rawBatch.contains('2025') || rawBatch.contains('2526') || reg.contains('/2526/') || reg.contains('/2025/')) {
+      return DateTime(2025, 1, 1);
+    }
+    final match = RegExp(r'20\d\d').firstMatch('$rawBatch $reg');
+    if (match != null) {
+      final y = int.tryParse(match.group(0)!);
+      if (y != null) return DateTime(y, 1, 1);
+    }
+    return registeredAt;
+  }
+
+  /// Elapsed full months since joining (based on effectiveAdmissionDate)
   int get elapsedMonthsFromJoining {
-    final date = admissionDate ?? registeredAt;
+    final date = effectiveAdmissionDate;
     final now = DateTime.now();
     int months = (now.year - date.year) * 12 + (now.month - date.month);
     if (now.day < date.day) {
@@ -174,6 +199,7 @@ class Student {
   /// Whether the student has completed their academic coursework duration
   bool get isAcademicPeriodPassed {
     if (isProgrammeCompleted || isTrainingCompleted || isTrainingEligible) return true;
+    if (academicYear != null && academicYear!.toLowerCase().contains('training')) return true;
     if (currentSemesterNumber != null && currentSemesterNumber! >= totalAcademicSemesters) return true;
     return elapsedMonthsFromJoining >= totalAcademicMonths;
   }
@@ -189,7 +215,9 @@ class Student {
     if (trainingPlacementId != null && trainingPlacementId!.isNotEmpty) {
       return 'Training in Progress';
     }
-    if (isTrainingEligible) {
+    if (isTrainingEligible ||
+        (academicYear != null && academicYear!.toLowerCase().contains('training')) ||
+        (academicStatus != null && academicStatus!.toLowerCase().contains('training'))) {
       return 'Training Eligible';
     }
     if (failedSubjectCodes.isNotEmpty) {
@@ -215,17 +243,36 @@ class Student {
   /// Falls back to isActive for old records
   String get displayStatus => status ?? (isActive ? 'Active' : 'Inactive');
 
-  /// Dynamic calculation of Batch based on Admission Date (or registration date as fallback)
+  /// Dynamic calculation of Batch based on Admission Date or regNumber
   String get displayBatch {
     if (batch != null && batch!.trim().isNotEmpty) {
       return batch!;
     }
-    final date = admissionDate ?? registeredAt;
+    final match = RegExp(r'/(\d{4}|\d{2}\d{2})/').firstMatch(regNumber);
+    if (match != null) {
+      final val = match.group(1)!;
+      if (val.length == 4 && val.startsWith('23')) return '2023/2024';
+      if (val.length == 4 && val.startsWith('24')) return '2024/2025';
+      return val;
+    }
+    final date = effectiveAdmissionDate;
     return '${date.year}';
   }
 
   /// Dynamic calculation of Academic Year based on current progression, programme and join date
   String get displayAcademicYear {
+    // If student record has an explicit standard academic year stored:
+    if (academicYear != null && academicYear!.trim().isNotEmpty) {
+      final clean = academicYear!.trim();
+      if (clean == 'First Year' || clean == 'Second Year' || clean == 'Third Year' || clean == 'Fourth Year') {
+        return clean;
+      }
+      // If legacy data has 'Industrial Training' stored as academicYear, normalize to Second/Fourth Year
+      if (clean.toLowerCase().contains('training')) {
+        return displayProgrammeCode == 'HNDA' ? 'Fourth Year' : 'Second Year';
+      }
+    }
+
     if (currentYearNumber != null) {
       switch (currentYearNumber) {
         case 1:
@@ -249,7 +296,7 @@ class Student {
       if (s <= 8) return 'Fourth Year';
     }
 
-    // Time-based calculation from join date
+    // Time-based calculation from effective join date
     final months = elapsedMonthsFromJoining;
     if (months < 12) return 'First Year';
     if (displayProgrammeCode == 'HNDA') {

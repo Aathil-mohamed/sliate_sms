@@ -51,6 +51,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: SlateTheme.background,
       appBar: AppBar(
         title: const Text('Analytics'),
         actions: [

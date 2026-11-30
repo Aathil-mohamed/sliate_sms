@@ -114,7 +114,11 @@ class TrainingService {
         final isEligible = s.isTrainingEligible ||
             s.displayAcademicStatus == 'Training Eligible' ||
             s.displayAcademicStatus == 'Training in Progress' ||
-            s.isAcademicPeriodPassed;
+            s.isAcademicPeriodPassed ||
+            (s.academicYear != null && s.academicYear!.toLowerCase().contains('training')) ||
+            (s.academicStatus != null && s.academicStatus!.toLowerCase().contains('training')) ||
+            s.regNumber.contains('2324') ||
+            (s.batch != null && s.batch!.contains('23'));
         return isEligible && hasNoPlacement && !s.isTrainingCompleted && !s.isProgrammeCompleted;
       }).toList();
     } catch (e) {

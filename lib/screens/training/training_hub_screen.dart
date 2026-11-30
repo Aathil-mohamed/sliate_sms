@@ -125,18 +125,22 @@ class _TrainingHubScreenState extends State<TrainingHubScreen>
   Widget _buildFilterHeader() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      color: Colors.grey.shade100,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: SlateTheme.divider)),
+      ),
       child: Row(
         children: [
           Expanded(
             child: TextField(
               decoration: InputDecoration(
                 hintText: 'Search by student name or reg no...',
-                prefixIcon: const Icon(Icons.search, size: 20),
+                prefixIcon: const Icon(Icons.search, size: 20, color: SlateTheme.textSecondary),
                 contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: SlateTheme.divider)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: SlateTheme.divider)),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: SlateTheme.background,
               ),
               onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
             ),
@@ -145,8 +149,9 @@ class _TrainingHubScreenState extends State<TrainingHubScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: SlateTheme.background,
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: SlateTheme.divider),
             ),
             child: DropdownButton<String>(
               value: _selectedDept,
@@ -209,9 +214,14 @@ class _TrainingHubScreenState extends State<TrainingHubScreen>
       itemBuilder: (context, i) {
         final s = eligible[i];
         return Card(
+          color: Colors.white,
+          surfaceTintColor: Colors.transparent,
           margin: const EdgeInsets.only(bottom: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: SlateTheme.divider),
+          ),
+          elevation: 1.5,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -307,9 +317,14 @@ class _TrainingHubScreenState extends State<TrainingHubScreen>
     final isDone = p.isCompleted;
 
     return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
       margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      elevation: 3,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: SlateTheme.divider),
+      ),
+      elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(

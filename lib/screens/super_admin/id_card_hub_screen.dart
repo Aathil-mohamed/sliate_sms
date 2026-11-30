@@ -400,38 +400,90 @@ class _StudentCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: SlateTheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: SlateTheme.divider),
         boxShadow: const [BoxShadow(color: SlateTheme.cardShadow, blurRadius: 6, offset: Offset(0, 2))],
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        leading: CircleAvatar(
-          backgroundColor: deptColor.withValues(alpha: 0.12),
-          child: Text(
-            '$index',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: deptColor),
-          ),
-        ),
-        title: Text(student.name,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: SlateTheme.textPrimary)),
-        subtitle: Row(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        leading: Stack(
+          alignment: Alignment.bottomRight,
           children: [
-            Text(student.regNumber,
-              style: const TextStyle(fontSize: 12, color: SlateTheme.textSecondary)),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(
-                color: deptColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
+            Builder(
+              builder: (_) {
+                final bytes = student.photoBytes;
+                if (bytes != null) {
+                  return ClipOval(
+                    child: Image.memory(
+                      bytes,
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => CircleAvatar(
+                        radius: 22,
+                        backgroundColor: deptColor.withValues(alpha: 0.12),
+                        child: Text(student.initials, style: TextStyle(fontWeight: FontWeight.bold, color: deptColor)),
+                      ),
+                    ),
+                  );
+                }
+                return CircleAvatar(
+                  radius: 22,
+                  backgroundColor: deptColor.withValues(alpha: 0.12),
+                  child: Text(student.initials, style: TextStyle(fontWeight: FontWeight.bold, color: deptColor)),
+                );
+              },
+            ),
+            CircleAvatar(
+              radius: 9,
+              backgroundColor: deptColor,
               child: Text(
-                student.displayAcademicYear,
-                style: TextStyle(fontSize: 10, color: deptColor, fontWeight: FontWeight.w500),
+                '$index',
+                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ),
           ],
+        ),
+        title: Text(student.name,
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: SlateTheme.textPrimary)),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(student.regNumber,
+                  style: const TextStyle(fontSize: 12, color: SlateTheme.textSecondary),
+                  overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: deptColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  student.displayAcademicYear,
+                  style: TextStyle(fontSize: 10, color: deptColor, fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (student.isTrainingEligible || student.displayAcademicStatus.toLowerCase().contains('training')) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: SlateTheme.accentLightGold,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Training',
+                    style: TextStyle(fontSize: 10, color: SlateTheme.accentDarkGold, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
         trailing: IconButton(
           icon: Icon(Icons.print, color: deptColor),
