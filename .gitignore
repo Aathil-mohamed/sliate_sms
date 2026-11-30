@@ -44,10 +44,19 @@ android/app/build/
 /android/app/debug
 /android/app/profile
 /android/app/release
+**/local.properties
 key.properties
 release-key.jks
 *.jks
 *.keystore
+*.apk
+*.aab
+
+# Scratch, logs & local media
+scratch/
+*.mp4
+*.mov
+*.avi
 
 # iOS build & pods
 ios/Pods/
