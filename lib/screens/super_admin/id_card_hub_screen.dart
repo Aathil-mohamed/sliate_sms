@@ -75,7 +75,7 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
     }
   }
 
-  Future<void> _generateBatch() async {
+  Future<void> _generateBatch({bool downloadPdf = false}) async {
     final toGenerate = _filteredStudents;
     if (toGenerate.isEmpty) return;
 
@@ -99,7 +99,11 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
     );
 
     try {
-      await IdCardGenerator.printBatchIdCards(toGenerate);
+      if (downloadPdf) {
+        await IdCardGenerator.shareOrDownloadBatchIdCards(toGenerate);
+      } else {
+        await IdCardGenerator.printBatchIdCards(toGenerate);
+      }
     } finally {
       if (mounted) Navigator.of(context, rootNavigator: true).pop();
     }
@@ -107,6 +111,10 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
 
   Future<void> _generateSingle(Student student) async {
     await IdCardGenerator.printIdCard(student);
+  }
+
+  Future<void> _downloadSingle(Student student) async {
+    await IdCardGenerator.shareOrDownloadIdCard(student);
   }
 
   Color _deptColor(String dept) {
@@ -215,16 +223,33 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
         ],
       ),
 
-      // ── Batch Print FAB ────────────────────────────────────────────────
+      // ── Batch Export & Print FABs ──────────────────────────────────────
       floatingActionButton: _hasFetched && _filteredStudents.isNotEmpty
-          ? FloatingActionButton.extended(
-              onPressed: _generateBatch,
-              backgroundColor: SlateTheme.accentDarkGold,
-              icon: const Icon(Icons.print, color: Colors.white),
-              label: Text(
-                'Print All ${_filteredStudents.length} Cards',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FloatingActionButton.extended(
+                  heroTag: 'download_all_cards',
+                  onPressed: () => _generateBatch(downloadPdf: true),
+                  backgroundColor: SlateTheme.primaryDeepIndigo,
+                  icon: const Icon(Icons.download_rounded, color: Colors.white),
+                  label: Text(
+                    'Save PDF (${_filteredStudents.length})',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                FloatingActionButton.extended(
+                  heroTag: 'print_all_cards',
+                  onPressed: () => _generateBatch(downloadPdf: false),
+                  backgroundColor: SlateTheme.accentDarkGold,
+                  icon: const Icon(Icons.print, color: Colors.white),
+                  label: Text(
+                    'Print (${_filteredStudents.length})',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
             )
           : null,
     );
@@ -315,6 +340,7 @@ class _IdCardHubScreenState extends State<IdCardHubScreen> {
                     student: s,
                     index: idx + 1,
                     deptColor: deptColor,
+                    onDownload: () => _downloadSingle(s),
                     onPrint: () => _generateSingle(s),
                   );
                 }),
@@ -404,12 +430,14 @@ class _StudentCard extends StatelessWidget {
   final Student student;
   final int index;
   final Color deptColor;
+  final VoidCallback onDownload;
   final VoidCallback onPrint;
 
   const _StudentCard({
     required this.student,
     required this.index,
     required this.deptColor,
+    required this.onDownload,
     required this.onPrint,
   });
 
@@ -503,10 +531,20 @@ class _StudentCard extends StatelessWidget {
             ],
           ),
         ),
-        trailing: IconButton(
-          icon: Icon(Icons.print, color: deptColor),
-          tooltip: 'Print this student\'s ID Card',
-          onPressed: onPrint,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: Icon(Icons.download_rounded, color: deptColor),
+              tooltip: 'Save CR80 ID Card PDF (Exact Card Size)',
+              onPressed: onDownload,
+            ),
+            IconButton(
+              icon: Icon(Icons.print, color: deptColor),
+              tooltip: 'Print this student\'s ID Card',
+              onPressed: onPrint,
+            ),
+          ],
         ),
       ),
     );

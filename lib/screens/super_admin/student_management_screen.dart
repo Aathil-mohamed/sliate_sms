@@ -58,8 +58,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 child: SizedBox(
                   width: 480,
                   child: SingleChildScrollView(
-                  child: Column(
-                    children: [
+                    padding: const EdgeInsets.only(top: 10, bottom: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                       TextField(
                         controller: nameController,
                         decoration: const InputDecoration(labelText: 'Student Full Name'),

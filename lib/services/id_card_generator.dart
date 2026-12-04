@@ -406,11 +406,12 @@ class IdCardGenerator {
   }
 
   // ══════════════════════════════════════════════════════════════════════════
-  // PUBLIC PRINTING API
+  // PUBLIC PDF GENERATION, DOWNLOAD & PRINTING API
   // ══════════════════════════════════════════════════════════════════════════
 
-  /// Print single student ID card at exact standard CR80 physical card dimensions (no A4 margins, ready for direct card printing)
-  static Future<void> printIdCard(Student student) async {
+  /// Builds raw PDF bytes for a single student at exact CR80 dimensions (85.6mm x 53.98mm).
+  /// Page 1 = Front Side, Page 2 = Back Side.
+  static Future<Uint8List> generateIdCardPdfBytes(Student student) async {
     final frontTemplate = await _loadFrontTemplate();
     final backTemplate = await _loadBackTemplate();
 
@@ -422,66 +423,93 @@ class IdCardGenerator {
       } catch (_) {}
     }
 
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: cr80Landscape,
+        build: (_) => buildFrontCard(student, frontTemplate, photo),
+      ),
+    );
+    pdf.addPage(
+      pw.Page(
+        pageFormat: cr80Landscape,
+        build: (_) => buildBackCard(student, backTemplate),
+      ),
+    );
+    return pdf.save();
+  }
+
+  /// Builds raw PDF bytes for a batch of students at exact CR80 dimensions (85.6mm x 53.98mm).
+  /// Outputs 2 CR80 pages (Front, then Back) per student, one by one.
+  static Future<Uint8List> generateBatchIdCardsPdfBytes(List<Student> students) async {
+    final frontTemplate = await _loadFrontTemplate();
+    final backTemplate = await _loadBackTemplate();
+
+    final pdf = pw.Document();
+    for (final student in students) {
+      pw.MemoryImage? photo;
+      final photoData = student.photoBytes;
+      if (photoData != null) {
+        try {
+          photo = pw.MemoryImage(photoData);
+        } catch (_) {}
+      }
+
+      pdf.addPage(
+        pw.Page(
+          pageFormat: cr80Landscape,
+          build: (_) => buildFrontCard(student, frontTemplate, photo),
+        ),
+      );
+      pdf.addPage(
+        pw.Page(
+          pageFormat: cr80Landscape,
+          build: (_) => buildBackCard(student, backTemplate),
+        ),
+      );
+    }
+    return pdf.save();
+  }
+
+  /// Download (Web) or Share/Save (Mobile) single student ID card PDF in exact CR80 size.
+  static Future<void> shareOrDownloadIdCard(Student student) async {
+    final bytes = await generateIdCardPdfBytes(student);
+    await Printing.sharePdf(
+      bytes: bytes,
+      filename: 'SLIATE_ID_${student.regNumber.replaceAll('/', '_')}.pdf',
+    );
+  }
+
+  /// Download (Web) or Share/Save (Mobile) batch student ID cards PDF in exact CR80 size.
+  static Future<void> shareOrDownloadBatchIdCards(List<Student> students) async {
+    if (students.isEmpty) return;
+    final bytes = await generateBatchIdCardsPdfBytes(students);
+    await Printing.sharePdf(
+      bytes: bytes,
+      filename: 'SLIATE_ID_Batch_${students.length}_Students.pdf',
+    );
+  }
+
+  /// Print single student ID card at exact standard CR80 physical card dimensions (no A4 margins, ready for direct card printing)
+  static Future<void> printIdCard(Student student) async {
+    final bytes = await generateIdCardPdfBytes(student);
     await Printing.layoutPdf(
-      onLayout: (PdfPageFormat _) async {
-        final pdf = pw.Document();
-        pdf.addPage(
-          pw.Page(
-            pageFormat: cr80Landscape,
-            build: (_) => buildFrontCard(student, frontTemplate, photo),
-          ),
-        );
-        pdf.addPage(
-          pw.Page(
-            pageFormat: cr80Landscape,
-            build: (_) => buildBackCard(student, backTemplate),
-          ),
-        );
-        return pdf.save();
-      },
+      onLayout: (PdfPageFormat _) async => bytes,
       name: 'SLIATE_ID_${student.regNumber.replaceAll('/', '_')}',
       format: cr80Landscape,
+      dynamicLayout: false,
     );
   }
 
   /// Print batch of student ID cards at exact CR80 physical card dimensions
   static Future<void> printBatchIdCards(List<Student> students) async {
     if (students.isEmpty) return;
-
-    final frontTemplate = await _loadFrontTemplate();
-    final backTemplate = await _loadBackTemplate();
-
+    final bytes = await generateBatchIdCardsPdfBytes(students);
     await Printing.layoutPdf(
-      onLayout: (PdfPageFormat _) async {
-        final pdf = pw.Document();
-
-        for (final student in students) {
-          pw.MemoryImage? photo;
-          final photoData = student.photoBytes;
-          if (photoData != null) {
-            try {
-              photo = pw.MemoryImage(photoData);
-            } catch (_) {}
-          }
-
-          pdf.addPage(
-            pw.Page(
-              pageFormat: cr80Landscape,
-              build: (_) => buildFrontCard(student, frontTemplate, photo),
-            ),
-          );
-          pdf.addPage(
-            pw.Page(
-              pageFormat: cr80Landscape,
-              build: (_) => buildBackCard(student, backTemplate),
-            ),
-          );
-        }
-
-        return pdf.save();
-      },
+      onLayout: (PdfPageFormat _) async => bytes,
       name: 'SLIATE_ID_Batch_${students.length}_Students',
       format: cr80Landscape,
+      dynamicLayout: false,
     );
   }
 }
